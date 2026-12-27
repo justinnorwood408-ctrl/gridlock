@@ -1,4 +1,5 @@
 // Everything on top of the 3D view: title and pause screens, settings, HUD and the spawn menu.
+import { CREDITS } from './credits.js';
 import { THREE, game, settings, saveSettings, clamp, DEG } from './core.js';
 import { input } from './input.js';
 import { GUNS, GEAR, MENU } from './guns.js';
@@ -66,13 +67,18 @@ export class UI {
   _range(label, min, max, step, get, set, fmt) { const id = 'r' + label.replace(/\W/g, ''), o = el('output', { for: id }), r = el('input', { type: 'range', id, min: String(min), max: String(max), step: String(step) }); const paint = () => { r.style.setProperty('--k', (r.value - min) / (max - min) * 100 + '%'); o.textContent = fmt(+r.value); }; r.addEventListener('input', () => { set(+r.value); paint(); }); this.syncs.push(() => { r.value = get(); paint(); }); return el('div', { class: 'set' }, el('label', { for: id }, label), r, o); }
   _settings() {
     const S = settings, save = k => v => { S[k] = v; saveSettings(); this.act.setting?.(k); };
+    $('crclose').addEventListener('click', () => this.credits(false)); addEventListener('keydown', e => { if (e.key === 'Escape' && !$('credits').hidden) { e.preventDefault(); e.stopImmediatePropagation(); this.credits(false); } }, true);
     $('settings').append(
-      
       el('div', { class: 'notouch' }, this._range('Mouse speed', 0.1, 3, 0.05, () => S.sens, save('sens'), v => v.toFixed(2))), this._range('Field of view', 65, 115, 1, () => S.fov, save('fov'), v => v + '°'), this._range('Camera movement', 0, 1.5, 0.05, () => S.move, save('move'), v => (v ? Math.round(v * 100) + '%' : 'Off')), this._range('Body cam intensity', 0, 2, 0.05, () => S.cam, save('cam'), v => (v ? Math.round(v * 100) + '%' : 'Off')), this._range('Gore', 0, 2, 0.05, () => S.gory, save('gory'), v => (!v ? 'Off' : v >= 2 ? 'Real life' : Math.round(v * 100) + '%')), this._range('Volume', 0, 1, 0.01, () => S.volume, save('volume'), v => Math.round(v * 100) + '%'), this._range('Speaker music', 0, 1, 0.01, () => S.music, save('music'), v => (v ? Math.round(v * 100) + '%' : 'Off')),
       el('div', { class: 'set' }, el('span', {}, 'Graphics'), this._seg([['auto', 'Automatic'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Insane']], () => S.quality, save('quality'), 'Graphics quality')),
       el('div', { class: 'onlytouch' }, this._range('Look speed', 0.3, 3, 0.05, () => S.touchLook, save('touchLook'), v => Math.round(v * 100) + '%'), this._range('Button size', 0.7, 1.4, 0.05, () => S.touchSize, save('touchSize'), v => Math.round(v * 100) + '%'), this._range('Aim help', 0, 1, 0.05, () => S.touchAim, save('touchAim'), v => (v ? Math.round(v * 100) + '%' : 'Off'))),
       ...this._aimer(save),
-      el('div', { class: 'sws' }, this._switch('Invert up and down', null, () => S.invertY, save('invertY')), this._switch('Click to toggle aim', null, () => S.toggleAds, save('toggleAds')), this._switch('Body cam', null, () => S.bodycam, save('bodycam')), this._switch('Bob swears', null, () => S.swear, save('swear')), this._switch('Stress effects', null, () => S.stress !== false, save('stress')), ...(navigator.vibrate ? [this._switch('Vibration', null, () => S.buzz, save('buzz'))] : [])));
+      el('div', { class: 'sws' }, this._switch('Invert up and down', null, () => S.invertY, save('invertY')), this._switch('Click to toggle aim', null, () => S.toggleAds, save('toggleAds')), this._switch('Body cam', null, () => S.bodycam, save('bodycam')), this._switch('Bob swears', null, () => S.swear, save('swear')), this._switch('Stress effects', null, () => S.stress !== false, save('stress')), ...(navigator.vibrate ? [this._switch('Vibration', null, () => S.buzz, save('buzz'))] : [])), el('button', { class: 'crgo', id: 'crgo', onclick: () => this.credits(true) }, 'Credits'));
+  }
+  /** Who made what. */
+  credits(on) {
+    const box = $('credits'), L = $('crlist'); if (on && !L.children.length) for (const g of CREDITS) L.append(el('h2', {}, g.t), el('dl', {}, ...g.list.map(([what, who, page]) => el('div', {}, el('dt', {}, what), el('dd', {}, who, page ? ' ' : null, page ? el('a', { href: page, target: '_blank', rel: 'noopener noreferrer' }, page.replace(/^https:\/\/(www\.)?/, '')) : null)))));
+    box.hidden = !on; game.audio?.ui('click'); if (on) { box.scrollTop = 0; $('crclose').focus(); } else $('crgo').focus();
   }
   /** Crosshair: shape, size and colour, with a picture of the result. */
   _aimer(save) {
