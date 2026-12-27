@@ -227,9 +227,10 @@ export class Arms {
   /** Another hand closes on a held gun: its handle, its magazine, or any free place to hold. Gives back [score, action] pairs. */
   offers(H, og, out) {
     const G = og.G, s = this.st(og.slot), at = p => H.pos.distanceTo(G.obj.localToWorld(_a.copy(p))), L = H.side === 'left';
-    if (!G.rocket) { const p = _b.copy(G.rackAt); p.z += G.slide.position.z - G.slide0; const wait = !s.ch && s.mag && s.n > 0; out.push([at(p) / (wait ? 0.13 : 0.085) + (wait ? -0.3 : s.ch && !s.back ? 0.16 : 0), () => this._takeRack(H, og)]); }      // a gun that is ready is more likely to be held than cocked, one that waits for it the other way round
+    if (!G.rocket) { const p = _b.copy(G.rackAt); p.z += G.slide.position.z - G.slide0; const wait = !s.ch && s.mag && s.n > 0; out.push([at(p) / (wait ? 0.13 : 0.085) + (wait ? -0.3 : s.ch && !s.back ? 0.3 : 0), () => this._takeRack(H, og)]); }      // a gun that is ready is more likely to be held than cocked, one that waits for it the other way round
     if (s.mag && G.hasMag && !G.rocket) out.push([at(G.magGrab) / (G.pistol ? 0.06 : 0.1), () => this.magOut(og, H)]);
-    for (const sp of G.spots) if (sp !== og.sp) out.push([at(L ? sp.pl : sp.p) / (sp.name === 'cup' ? 0.11 : sp.name === 'grip' ? 0.1 : 0.1) + 0.12, () => this._second(H, og, sp)]);
+    // of two holds that are as near, the one your hand is turned for
+    const turn = _q2.copy(G.obj.quaternion).invert().multiply(H.q); for (const sp of G.spots) if (sp !== og.sp) { const q = L ? sp.vl || sp.ql : sp.v || sp.q; out.push([at(L ? sp.pl : sp.p) / (sp.name === 'cup' ? 0.11 : 0.1) + 0.05 + 0.3 * Math.acos(Math.min(1, Math.abs(turn.dot(q)))) / (Math.PI / 2), () => this._second(H, og, sp)]); }
   }
   _second(H, og, sp) {
     const V = this.vr, O = Object.values(V.hands).find(x => x.hold === og); if (!O) return;

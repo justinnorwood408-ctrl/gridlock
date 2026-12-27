@@ -1,3 +1,4 @@
+Your own voice (grunts and lines: every name that starts with my) was recorded by the maker of this game, for this game.
 All other recordings in sounds.json are public domain (CC0) from opengameart.org and kenney.nl, cut and layered for this game.
 Main sources: Impact Sounds (Kenney); 37 hits/punches, 40 wet towel hits, 42 snow and gravel footsteps, male hurt sounds,
 Heartbeat (qubodup); 75 breaking/falling/hit sfx (rubberduck); Explosions (EZduzziteh); Mechanical Explosion (Spring Spring);

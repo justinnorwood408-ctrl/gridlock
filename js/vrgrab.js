@@ -37,20 +37,20 @@ export class Grab {
   press(H) {
     const V = this.vr, A = V.arms, O = this.other(H), og = A.of(O), out = []; if (game.player.dead) return;
     if (this.far[H.side]?.at && !og) { const F = this.far[H.side]; if (this._first(H, og, out, true)[0] >= 1) { H.hold = { type: 'pull', what: F.at, t: 0, pose: () => [0.35, 0.4, 0.45, 0.5, 0.4, 0.2] }; V.rig.buzz(H, 0.35, 25); return; } }
-    const best = this._first(H, og, out); if (best[0] < 1) best[1](); else H.seekT = 0.3;
+    const best = this._first(H, og, out); if (best[0] < 1) best[1](); else { H.seekT = 0.3; (H.seekAt ||= v3()).copy(H.pos); }
   }
   /** A hand that closed a moment too early still takes what it meets next; in the air, anything to hold on to. */
   _late(H, rdt) {
     H.seekT = (H.seekT || 0) - rdt; if (!H.tight || game.player.dead || this.vr.halt) return; const soon = H.seekT > 0 && H.now.length() < 1.5, out = [];      // a fist on its way to hit somebody does not grab them
-    if (!soon && (game.player.grounded || this.hung)) return; let b = [9]; if (soon) b = this._first(H, this.vr.arms.of(this.other(H)), out, true); else { this._holds(H, out); for (const o of out) if (o[0] < b[0]) b = o; } if (b[0] < 0.9) { H.seekT = 0; b[1](); }
+    if (!soon && (game.player.grounded || this.hung)) return; let b = [9]; if (soon) b = this._first(H, this.vr.arms.of(this.other(H)), out, true, H.pos.distanceTo(H.seekAt) > 0.14); else { this._holds(H, out); for (const o of out) if (o[0] < b[0]) b = o; } if (b[0] < 0.9) { H.seekT = 0; b[1](); }
   }
   /** Everything within reach, nearest first. */
-  _first(H, og, out, quick) {
+  _first(H, og, out, quick, swung = false) {
     const V = this.vr, A = V.arms, O = this.other(H), S = game.shop, add = (n, f, k = -0.08) => { const g = this.gap(H, n); if (g < 1) out.push([Math.max(0, g + k), f]); };
     if (og) A.offers(H, og, out); if (O?.hold?.type === 'nade' && !O.hold.g.pin) { const top = _b.set(0, 0, -0.05).applyQuaternion(O.q).add(O.pos), d = H.pos.distanceTo(top); if (d < 0.13) out.push([d / 0.13 - 0.3, () => this._pin(H, O)]); }
     add('mags', () => this._mag(H)); add('phone', () => V.signs.takePhone(H)); for (const k of ['he', 'fire']) if (S.nades[k] > 0 || game.opts.bottomless) add(k, () => this._nade(H, k)); if (!this.blade?.out) add('knife', () => this._knife(H));
     for (const [n, slot] of [['backR', 0], ['backL', 1]]) if (A.of(O)?.slot !== slot) add(n, () => A.take(H, slot), 0); A.looseOffers(H, out); this._knifeOffer(H, out); this._nadeOffers(H, out);
-    const palm = V.rig.palm(H, v3()); this._things(H, palm, out); if (!quick || H.now.length() < 0.6) this._people(H, palm, out); this._doors(H, out); if (!quick || !this.far[H.side]?.at) this._holds(H, out);
+    const palm = V.rig.palm(H, v3()); this._things(H, palm, out); if (!swung) this._people(H, palm, out); this._doors(H, out); if (!quick || !this.far[H.side]?.at) this._holds(H, out);
     let b = [9, null]; for (const o of out) if (o[0] < b[0]) b = o; return b;
   }
   /** The hand opens. */
