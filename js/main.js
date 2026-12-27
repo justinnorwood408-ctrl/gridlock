@@ -251,7 +251,7 @@ function step(dt) {
 let indoorT = 0, rushing = false, pacc = 0;
 function frame(rdt, title = mode === 'title') {
   game.touch?.frame(rdt); drawn += rdt; const p = game.player, cam = game.camera, w = game.weapon; const vr = game.xr?.on && !title; game.timeScale = vr ? 1 : damp(game.timeScale, (game.opts.slow ? 0.28 : 1) * (title ? 1 : game.deathcam.slow * game.takedown.slow * game.moves.slow), title || !(game.deathcam.on || game.takedown.on || game.moves.slowT > 0) ? 10 : 30, rdt); if (vr) game.xr.pre(rdt); if (vr && (game.xr.halt || game.xr.away)) { game.xr.camera(cam, 1); w.root.visible = false; game.music.frame(rdt); game.xr.update(rdt); return; } const was = rushing; rushing = !title && !vr && mode === 'play' && !!game.rush?.on; if (rushing !== was) pacc = 0; const dt = rdt * game.timeScale, me = rushing ? rdt : dt, away = !title && game.heavy.flying, tk = !title && game.takedown.on, look = title || vr ? null : away ? (game.heavy.look(), null) : tk ? (p.look(rdt), null) : p.look(rdt);
-  if (input.wheel) { const s = Math.sign(input.wheel); input.wheel = 0; if (mode === 'play' && !p.dead && !away && !tk && !game.tools.wheel(s)) w.equip((w.shown + s + 4) % 4); }
+  if (input.wheel) { const s = Math.sign(input.wheel); input.wheel = 0; if (mode === 'play' && !p.dead && !away && !tk && !w.turnRing(-s) && !game.tools.wheel(s)) w.equip((w.shown + s + 4) % 4); }
   acc += dt; let n = 0; while (acc >= STEP) { if (n++ >= 5) { acc = 0; break; } step(STEP); acc -= STEP; } const a = acc / STEP;
   if (rushing) { pacc += rdt; let m = 0; while (pacc >= STEP) { if (m++ >= 5) { pacc = 0; break; } p.step(STEP); pacc -= STEP; } }   // you keep full speed while the world crawls
   const pa = rushing ? pacc / STEP : a;

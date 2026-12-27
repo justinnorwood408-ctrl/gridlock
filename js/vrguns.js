@@ -1,4 +1,6 @@
 // Your guns in VR: how each one is made and held, reloading it by hand, firing it, and what you see through its sights.
+import { GLASS, UNIFORMS, DEFINES, MARKS, powerOf, shineOn } from './scope.js';
+import { air } from './light.js';
 import { THREE, game, clamp, lerp, damp, rand, v3, DEG, Spring, light } from './core.js';
 import { GUNS, gunModel } from './guns.js';
 import { modded, kitOf, fit } from './loadout.js';
@@ -57,41 +59,27 @@ const dotMat = holo => new THREE.ShaderMaterial({
 });
 
 // ---------------------------------------------------------------- scopes: a real picture in the eyepiece
-const RET = { red: 0, duplex: 1, ring: 2, range: 3 }, WIDE = 0.2;
-const GLASS = `varying vec3 vP; varying vec3 vE; uniform sampler2D img; uniform float r, on, ret, px;
-  float bar(float a, float w){ return 1.0 - smoothstep(w - px, w + px, abs(a)); }
-  void main(){
-    vec2 l = vP.xy / r; float d = length(l); vec3 dir = normalize(vP - vE); float fr = 0.03 + 0.5 * pow(1.0 - abs(dir.z), 3.0);
-    vec3 shine = mix(vec3(0.05, 0.07, 0.14), vec3(0.24, 0.3, 0.42), smoothstep(-0.6, 0.9, l.y - l.x * 0.4)) * (0.35 + fr);
-    vec2 a = (vP.xy - vE.xy) / max(vE.z - vP.z, 0.001) / ${WIDE.toFixed(3)}; float e = length(a);
-    vec2 u = a * (1.0 - 0.05 * e * e) * 0.5 + 0.5; vec3 c = vec3(texture2D(img, u + a * 0.0016 * e).r, texture2D(img, u).g, texture2D(img, u - a * 0.0016 * e).b);
-    float lu = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(c, vec3(lu) * vec3(0.88, 0.93, 1.08), 0.12) * 0.95;
-    #ifdef TONE_MAPPING
-      c = toneMapping(c);
-    #endif
-    vec2 q = a; float ink = 0.0;
-    if (ret < 0.5) ink = max(max(bar(q.y, 0.016) * step(0.32, abs(q.x)), bar(q.x, 0.02) * step(q.y, -0.32)), max(bar(q.y, 0.004), bar(q.x, 0.004)));
-    else if (ret < 1.5) ink = max(max(bar(q.y, 0.016) * step(0.3, abs(q.x)), bar(q.x, 0.016) * step(0.3, abs(q.y))), max(bar(q.y, 0.0035), bar(q.x, 0.0035)));
-    else if (ret < 2.5) ink = max(bar(length(q) - 0.3, 0.012), 1.0 - smoothstep(0.022 - px, 0.022 + px, length(q)));
-    else { ink = max(bar(q.y, 0.005) * step(abs(q.x), 0.5), bar(q.x, 0.005) * step(abs(q.y), 0.5)); for (int i = 1; i < 6; i++) { float y = -0.09 * float(i), w = 0.05 + 0.025 * float(i); ink = max(ink, bar(q.y - y, 0.0045) * step(abs(q.x), w)); } }
-    c *= 1.0 - ink * 0.96; if (ret < 0.5) { float red = max(max(bar(q.y, 0.006) * step(abs(q.x), 0.12), bar(q.x, 0.006) * step(abs(q.y), 0.12)), 1.0 - smoothstep(0.015 - px, 0.015 + px, length(q))); c = mix(c, vec3(1.0, 0.05, 0.02), clamp(red, 0.0, 1.0)); }
-    // the edge of the picture is a black ring, and your eye off the middle brings its shadow in from the side
-    float pupil = length(vE.xy) / 0.011; c *= 1.0 - smoothstep(0.94, 1.0, e); c *= 1.0 - smoothstep(0.55, 1.05, length(a - vE.xy / max(length(vE.xy), 1e-4) * pupil * 0.3) * (0.62 + 0.42 * min(pupil, 2.0))) * step(0.12, pupil) * min(1.0, pupil);
-    c *= 1.0 - smoothstep(0.86, 1.0, d) * 0.7;
-    vec3 dark = vec3(0.004, 0.005, 0.009) + shine * 0.5; gl_FragColor = vec4(mix(dark, c + shine * 0.05, on), 1.0);
-    #include <colorspace_fragment>
-  }`;
-
+const WIDE = 0.2;                                        // how wide the picture looks, from the middle to its edge
 class Scope {
-  constructor() { this.cam = new THREE.PerspectiveCamera(5, 1, 0.3, 900); this.k = 0; this.n = 0; this.now = null; this.u = { img: { value: null }, r: { value: 0.016 }, on: { value: 0 }, ret: { value: 1 }, px: { value: 0.004 } }; this.mat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: 'varying vec3 vP; varying vec3 vE; void main(){ vP = position; vE = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: GLASS }); }
+  constructor() {
+    this.cam = new THREE.PerspectiveCamera(5, 1, 0.3, 900); this.k = 0; this.n = 0; this.now = null; this.see = 1; this.u = { ...UNIFORMS(), r: { value: 0.016 } }; this.u.e0.value = 1 / WIDE;
+    this.mat = new THREE.ShaderMaterial({ uniforms: this.u, defines: { ...DEFINES }, vertexShader: 'varying vec3 vP; varying vec3 vE; void main(){ vP = position; vE = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'varying vec3 vP; varying vec3 vE; uniform float r;' + GLASS + `
+        void main(){ vec3 c = scope(vP.xy / r, vE / r); gl_FragColor = vec4(c, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }` });
+  }
   /** The glass at the back of a gun's scope. */
   fit(G, eye) { const m = new THREE.Mesh(new THREE.CircleGeometry(eye.r * 1.05, 48), this.mat); m.position.copy(eye.p); m.name = 'vr_scope'; G.obj.add(m); G.glass = m; G.eye = eye; }
   /** Before the world is drawn: is an eye close behind the glass? Then draw what it shows. */
   draw(vr, r, dt) {
-    let best = null, bd = 0.42; const E = r.xr.getCamera?.().cameras || []; for (const H of Object.values(vr.hands)) { const G = H.hold?.type === 'gun' && H.hold.G; if (!G?.glass) continue; const at = G.glass.getWorldPosition(_a), f = _b.set(0, 0, 1).applyQuaternion(G.obj.quaternion); for (const c of E.length ? E : [vr.head]) { const e = _c.setFromMatrixPosition(c.matrixWorld).sub(at), d = e.length(); if (d < bd && e.dot(f) / d > 0.55) { bd = d; best = G; } } }
-    const near = best ? clamp((0.42 - bd) / 0.12, 0, 1) : 0; this.k = damp(this.k, near, 16, dt); this.near = best && bd < 0.2 ? best : null; if (best) this.now = best; const G = this.now; this.u.on.value = this.k; if (!G || this.k < 0.01) return;
-    const g = GUNS[G.id], mag = 1.32 / (g.scope || 0.3), S = light ? 384 : 512; if (!this.rt) { this.rt = new THREE.WebGLRenderTarget(S, S, { type: THREE.HalfFloatType }); this.u.img.value = this.rt.texture; } this.u.r.value = G.eye.r; this.u.ret.value = RET[g.ret] ?? 1;
-    const c = this.cam; c.fov = 2 * Math.atan(WIDE / mag) / DEG; c.updateProjectionMatrix(); G.glass.getWorldPosition(c.position).addScaledVector(_b.set(0, 0, -1).applyQuaternion(G.obj.quaternion), 0.1); c.quaternion.copy(G.obj.quaternion); c.updateMatrixWorld(); if (this.n++ % (this.slow ? 2 : 1)) return;
+    let best = null, bd = 0.5; const E = r.xr.getCamera?.().cameras || []; for (const H of Object.values(vr.hands)) { const G = H.hold?.type === 'gun' && H.hold.G; if (!G?.glass) continue; const at = G.glass.getWorldPosition(_a), f = _b.set(0, 0, 1).applyQuaternion(G.obj.quaternion); for (const c of E.length ? E : [vr.head]) { const e = _c.setFromMatrixPosition(c.matrixWorld).sub(at), d = e.length(); if (d < bd && e.dot(f) / d > 0.55) { bd = d; best = G; } } }
+    // far from your eye the picture simply sits in the tube, close up the glass works like a real one and wants your eye behind its middle
+    const near = best ? clamp((0.5 - bd) / 0.1, 0, 1) : 0, U = this.u; this.k = damp(this.k, near, 16, dt); U.aim.value = damp(U.aim.value, clamp((0.3 - bd) / 0.14, 0, 1), 14, dt); this.near = best && bd < 0.2 ? best : null; if (best) this.now = best; const G = this.now; U.lamp.value = this.k; if (!G) return;
+    const g = GUNS[G.id], mag = powerOf(g), S = light ? 384 : 512; if (!this.rt) { this.rt = new THREE.WebGLRenderTarget(S, S, { type: THREE.HalfFloatType }); U.img.value = this.rt.texture; } U.r.value = G.eye.r; U.ret.value = MARKS[g.ret] ?? 1; U.lit.value = g.lit ?? 0; U.fine.value = 1.7;
+    if (this.n % 12 === 0) { G.glass.getWorldPosition(_a); this.to = air.gSunD.value.y > 0.02 && game.phys.clear(_a, _b.copy(_a).addScaledVector(air.gSunD.value, 90)) ? 1 : 0; } this.see = damp(this.see, this.to ?? 1, 7, dt); shineOn(U, G.obj.quaternion, this.see); if (this.k < 0.01) { this.n++; return; }
+    const c = this.cam; c.fov = 2 * Math.atan(WIDE / mag * 0.9) / DEG; c.updateProjectionMatrix(); G.glass.getWorldPosition(c.position).addScaledVector(_b.set(0, 0, -1).applyQuaternion(G.obj.quaternion), 0.1); c.quaternion.copy(G.obj.quaternion); c.updateMatrixWorld(); if (this.n++ % (this.slow ? 2 : 1)) return;
     const was = r.getRenderTarget(), xr = r.xr.enabled, hid = [vr.dolly, vr.signs.root, vr.grab.B?.g]; for (const H of Object.values(vr.hands)) hid.push(H.glove, H.hold?.G?.obj); const vis = hid.map(o => o?.visible); for (const o of hid) if (o) o.visible = false;
     r.xr.enabled = false; r.setRenderTarget(this.rt); r.clear(); r.render(game.scene, c); r.setRenderTarget(was); r.xr.enabled = xr; hid.forEach((o, i) => { if (o) o.visible = vis[i]; });
   }

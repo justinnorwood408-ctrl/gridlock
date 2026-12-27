@@ -235,7 +235,7 @@ export class Player {
     const side = (this.vel.x * Math.cos(this.yaw) - this.vel.z * Math.sin(this.yaw)); this.roll = damp(this.roll, this.dead ? 1.2 : -side * 0.0022 + (this.sliding ? 0.045 : 0) + (this.mantle ? 0.04 : 0), this.dead ? 3 : 9, dt);
     this.shakeAmt = damp(this.shakeAmt, 0, 4.5, dt); const s = this.shakeAmt * this.shakeAmt * 0.035, t = performance.now() * 0.001;
     const P = this.punch; P.x.update(dt); P.y.update(dt); P.z.update(dt);
-    if (cam2) { this.rig.update(this, cam, dt, this.aimQ, still); cam.quaternion.multiply(_q.setFromEuler(_e.set(P.x.x * 0.06 + Math.sin(t * 47) * s * 0.7 + (game.stress?.ty || 0), P.y.x * 0.06 + Math.sin(t * 53 + 1) * s * 0.7 + (game.stress?.tx || 0), P.z.x * 0.08 + Math.sin(t * 41 + 2) * s))); if (mv) cam.quaternion.multiply(_q.setFromEuler(_e.set(mv.p, 0, mv.r))); if (game.weapon?.scoped) this.aimQ.copy(cam.quaternion); return; }
+    if (cam2) { this.rig.update(this, cam, dt, this.aimQ, still); cam.quaternion.multiply(_q.setFromEuler(_e.set(P.x.x * 0.06 + Math.sin(t * 47) * s * 0.7 + (game.stress?.ty || 0), P.y.x * 0.06 + Math.sin(t * 53 + 1) * s * 0.7 + (game.stress?.tx || 0), P.z.x * 0.08 + Math.sin(t * 41 + 2) * s))); if (mv) cam.quaternion.multiply(_q.setFromEuler(_e.set(mv.p, 0, mv.r))); { const T = game.weapon?.through || 0; if (T > 0) this.aimQ.slerp(cam.quaternion, T); } return; }
     cam.rotation.set(this.pitch + (mv ? mv.p : 0) + P.x.x * 0.05 + Math.sin(t * 47) * s + (game.stress?.ty || 0), this.yaw + P.y.x * 0.05 + Math.sin(t * 53 + 1) * s + (game.stress?.tx || 0), this.roll + (mv ? mv.r : 0) + this.leanRoll + P.z.x * 0.05 + Math.sin(t * 41 + 2) * s, 'YXZ');
     cam.position.copy(this.view); this.aimQ.copy(cam.quaternion);
   }

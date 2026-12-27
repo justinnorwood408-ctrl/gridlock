@@ -43,14 +43,15 @@ export class Voice {
   _bubble(text, mood) { if (!this.box) return null; const e = document.createElement('p'), b = document.createElement('b'); b.textContent = 'Bob'; e.append(b, text); e.dataset.mood = mood; this.box.append(e); return e; }
   /** Once per picture: the mouth, the sound's place, and the bubble over his head. */
   frame(dt) {
+    const eye = game.weapon?.through > 0.5; if (eye !== this.eye) { this.eye = eye; this.box?.classList.toggle('eye', eye); for (const n of this.talking) if (n.said) n.said.cls = null; }
     let low = 0; const put = this.put; put.length = 0; for (const n of [...this.talking]) {
       const S = n.said; if (!S || n.gone || n.disposed) { this.hush(n); continue; } S.t += dt; if (S.t > S.dur + 0.55) { this.hush(n); continue; }
       const e = S.B ? S.B.e[Math.floor(S.t * 40)] || 0 : S.t < S.dur ? 0.35 + 0.35 * Math.sin(S.t * 21) * Math.sin(S.t * 8.3) : 0; n.mouth = damp(n.mouth || 0, e, 26, dt); if (S.g) this._place(n, S);
       if (!S.el || game.xr?.on) continue; const cam = game.camera, h = _a.copy(n.head); h.y += n.rag ? 0.25 : 0.36; _d.copy(h).sub(cam.position); const d = _d.length(); _d.normalize(); const ahead = _d.dot(cam.getWorldDirection(_b)); let x = 0, y = 0, on = ahead > 0.25;
-      if (on) { if (settings.bodycam) { const q = game.lens.place(_d, cam, _p); x = q.x; y = q.y; } else { _p.copy(h).project(cam); x = _p.x; y = _p.y; } on = Math.abs(x) < 0.94 && Math.abs(y) < 0.9; }
+      if (on) { if (settings.bodycam) { const q = game.lens.place(_d, cam, _p); x = q.x; y = q.y; } else { _p.copy(h).project(cam); x = _p.x; y = _p.y; } on = Math.abs(x) < 0.94 && Math.abs(y) < 0.9 && !eye; }
       // measured once: a line does not change its size while it is said
       const kind = on ? 'over' : 'line'; if (S.cls !== kind) { S.el.className = S.cls = kind; S.w = S.el.offsetWidth; S.h = S.el.offsetHeight; S.up = null; }
-      if (!on) { S.el.style.transform = `translate(-50%, ${-low}px)`; low += S.h + 7; continue; }
+      if (!on) { S.el.style.transform = `translate(-50%, ${-low}px)`; S.el.style.visibility = eye && low > 0 ? 'hidden' : ''; low += S.h + 7; continue; }
       const sc = clamp(1.12 - d * 0.014, 0.74, 1.05), w = S.w * sc, tall = S.h * sc, X = clamp((x + 1) / 2 * innerWidth, S.w / 2 + 0.01 * innerWidth, 0.99 * innerWidth - S.w / 2), Y = clamp((1 - y) / 2, 0.12, 0.86) * innerHeight;
       // two people talking next to each other: whoever spoke up later goes above
       let up = 0; for (const q of put) if (Math.abs(q[0] - X) < (q[2] + w) / 2 + 6 && Y - up > q[1] - q[3] - 12 && Y - up - tall < q[1] + 6) up = Y - q[1] + q[3] + 12; if (Y - up - tall < 6) up = 0;

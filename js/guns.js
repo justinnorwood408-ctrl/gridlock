@@ -18,13 +18,13 @@ export const GUNS = {
   galil: { name: 'Galil AR', slot: 0, cat: 'rifle', price: 1800, dmg: 31, head: 3, rpm: 666, mag: 35, auto: true, kick: 1.25, drift: 1.1, hip: 1.8, aim: 0.1, pow: 32, win: 300, reload: 1.25, note: 'The budget rifle', snd: ['shot', 0.93, 0.62], slow: 0.95 },
   ak47: { name: 'AK-47', slot: 0, cat: 'rifle', price: 2700, dmg: 37, head: 4, rpm: 600, mag: 30, auto: true, kick: 1.9, drift: 1.5, hip: 1.9, aim: 0.08, pow: 44, win: 300, reload: 1.3, note: 'Kills with one headshot', snd: ['heavy', 1.32, 0.62], slow: 0.95 },
   m4a4: { name: 'M4A4', slot: 0, cat: 'rifle', price: 2900, dmg: 33, head: 3.2, rpm: 666, mag: 30, auto: true, kick: 1.3, drift: 0.9, hip: 1.7, aim: 0.05, pow: 34, win: 300, reload: 1.35, note: 'Easy to control, red dot', snd: ['shot', 0.96, 0.66], slow: 0.95, ret: 'holo', dot: true },
-  ssg08: { name: 'SSG 08', slot: 0, cat: 'rifle', price: 1700, dmg: 80, head: 4, rpm: 48, mag: 10, auto: false, bolt: true, ret: 'duplex', scope: 0.3, kick: 3.4, drift: 0.8, hip: 4, aim: 0.01, pow: 90, win: 300, reload: 1.2, note: 'Light sniper rifle', snd: ['heavy', 1.08, 0.7] },
-  aug: { name: 'Steyr AUG', slot: 0, cat: 'rifle', price: 3300, dmg: 30, head: 3.4, rpm: 650, mag: 30, auto: true, ret: 'ring', scope: 0.5, kick: 1.15, drift: 0.8, hip: 1.9, aim: 0.03, pow: 33, win: 300, reload: 1.15, note: 'Short rifle with a scope on top', snd: ['shot', 0.98, 0.64], slow: 0.95 },
-  xm2010: { name: 'XM2010', slot: 0, cat: 'rifle', price: 4200, dmg: 104, head: 4, rpm: 46, mag: 5, auto: false, bolt: true, ret: 'duplex', scope: 0.24, kick: 4.6, drift: 0.9, hip: 5, aim: 0.005, pow: 150, win: 100, reload: 1.12, note: 'Quieter sniper, faster bolt than the AWP', snd: ['heavy', 0.92, 0.66], slow: 0.9 },
+  ssg08: { name: 'SSG 08', slot: 0, cat: 'rifle', price: 1700, dmg: 80, head: 4, rpm: 48, mag: 10, auto: false, bolt: true, ret: 'duplex', scope: 0.3, kick: 3.4, drift: 0.8, hip: 4, aim: 0.01, pow: 90, win: 300, reload: 1.2, ring: [0.68, 2.05], note: 'Light sniper rifle', snd: ['heavy', 1.08, 0.7] },
+  aug: { name: 'Steyr AUG', slot: 0, cat: 'rifle', price: 3300, dmg: 30, head: 3.4, rpm: 650, mag: 30, auto: true, ret: 'ring', scope: 0.5, ring: [0.57, 1.52], kick: 1.15, drift: 0.8, hip: 1.9, aim: 0.03, pow: 33, win: 300, reload: 1.15, note: 'Short rifle with a scope on top', snd: ['shot', 0.98, 0.64], slow: 0.95 },
+  xm2010: { name: 'XM2010', slot: 0, cat: 'rifle', price: 4200, dmg: 104, head: 4, rpm: 46, mag: 5, auto: false, bolt: true, ret: 'mil', lit: 0.8, scope: 0.24, ring: [0.73, 2.55], kick: 4.6, drift: 0.9, hip: 5, aim: 0.005, pow: 150, win: 100, reload: 1.12, note: 'Quieter sniper, faster bolt than the AWP', snd: ['heavy', 0.92, 0.66], slow: 0.9 },
   negev: { name: 'Negev NG7', slot: 0, cat: 'heavy', price: 4600, dmg: 38, head: 2.6, rpm: 700, mag: 120, auto: true, kick: 1.75, drift: 1.6, hip: 2.4, aim: 0.18, pow: 48, win: 300, reload: 0.82, note: 'Big bullets, 120 on the belt', snd: ['heavy', 1.25, 0.6], slow: 0.84 },
   xm250: { name: 'XM250', slot: 0, cat: 'heavy', price: 5700, dmg: 42, head: 2.8, rpm: 780, mag: 100, auto: true, kick: 1.6, drift: 1.2, hip: 2.2, aim: 0.12, pow: 52, win: 300, reload: 0.9, note: 'New army machine gun with a silencer', snd: ['heavy', 1.42, 0.5], slow: 0.88 },
   gustaf: { name: 'Carl Gustaf', slot: 0, cat: 'heavy', price: 6500, dmg: 330, head: 1, rpm: 40, mag: 1, auto: false, rocket: true, ret: 'range', scope: 0.45, kick: 6, drift: 0.4, hip: 0.8, aim: 0.02, pow: 300, win: 300, reload: 0.8, note: 'One rocket. Keep clear of the back end', snd: ['heavy', 0.6, 1], slow: 0.8 },
-  awp: { name: 'AWP', slot: 0, cat: 'rifle', price: 4750, dmg: 118, head: 4, rpm: 41, mag: 5, auto: false, bolt: true, ret: 'duplex', scope: 0.22, kick: 5.5, drift: 1, hip: 6, aim: 0.005, pow: 190, win: 100, reload: 1.05, note: 'One shot, anywhere', snd: ['heavy', 0.74, 0.9], slow: 0.85 },
+  awp: { name: 'AWP', slot: 0, cat: 'rifle', price: 4750, dmg: 118, head: 4, rpm: 41, mag: 5, auto: false, bolt: true, ret: 'duplex', scope: 0.22, ring: [0.67, 2.0], kick: 5.5, drift: 1, hip: 6, aim: 0.005, pow: 190, win: 100, reload: 1.05, note: 'One shot, anywhere', snd: ['heavy', 0.74, 0.9], slow: 0.85 },
 };
 /** Things in the buy menu that are not guns. */
 export const GEAR = {
@@ -109,17 +109,36 @@ export function gunModel(id) {
     g = { info: D.info }; for (const p in D.parts) { g[p] = new THREE.Group(); for (const [geo, m] of D.parts[p]) { const q = new THREE.Mesh(geo, M[m]); q.name = id + '_' + p; g[p].add(q); } }
   }
   if (g.info.dot) sightGlass(g, GUNS[id]?.ret || 'dot');
+  if (CUPS[id]) { const q = new THREE.Mesh(cups[id] ||= eyecup(EYE[id][3], ...CUPS[id]), cupMat ||= new THREE.MeshStandardMaterial({ color: '#17181a', roughness: 0.74, metalness: 0, name: 'eyecup' })); q.position.set(EYE[id][0], EYE[id][1], EYE[id][2]); q.name = id + '_cup'; g.body.add(q); }
   return g;
 }
-// ---------------------------------------------------------------- the glass in a red dot sight
-const reticles = {};
-/** The lit mark, drawn once: 'dot' is a small red dot, 'holo' a reflex ring round a dot. */
-function reticle(kind) {
-  return (reticles[kind] ||= (() => { const c = document.createElement('canvas'), n = 256, x = c.getContext('2d'); c.width = c.height = n; const m = n / 2, glow = (r, a) => { const gr = x.createRadialGradient(m, m, 0, m, m, r); gr.addColorStop(0, `rgba(255,60,40,${a})`); gr.addColorStop(1, 'rgba(255,20,10,0)'); x.fillStyle = gr; x.fillRect(0, 0, n, n); };
-    glow(kind === 'holo' ? 10 : 7, 0.9); x.fillStyle = '#ffd0c0'; x.beginPath(); x.arc(m, m, kind === 'holo' ? 2.2 : 3, 0, 7); x.fill();
-    if (kind === 'holo') { x.strokeStyle = 'rgba(255,40,25,0.95)'; x.lineWidth = 3; x.shadowColor = 'rgba(255,40,20,0.9)'; x.shadowBlur = 6; x.beginPath(); x.arc(m, m, 46, 0, 7); x.stroke(); for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) { x.beginPath(); x.moveTo(m + dx * 46, m + dy * 46); x.lineTo(m + dx * 54, m + dy * 54); x.stroke(); } }
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })());
+// ---------------------------------------------------------------- the back end of a scope
+/** The glass at the back of each gun's scope, in the gun's own frame: its middle (across, up, back) just clear of the model's own dark lens, and how wide the tube is there. */
+export const EYE = { awp: [0, 0.0535, 0.0734, 0.0158], ssg08: [0, 0.0521, 0.0489, 0.0157], xm2010: [0, 0.0404, -0.0391, 0.0171], gustaf: [-0.1581, 0.0575, -0.0323, 0.01155], aug: [0, 0.0646, 0.0424, 0.0128] };
+/** Where the model's own eyepiece is too rough to have right in front of your eye it gets a turned rubber ring: outer radius, how far it stands back from the glass, how long it is. */
+const CUPS = { xm2010: [0.0224, 0.0057, 0.0095], gustaf: [0.0169, 0.0057, 0.007], aug: [0.0149, 0.0017, 0.0012] }, cups = {}; let cupMat;
+function eyecup(r, R, z, deep) {
+  const P = [[r * 1.004, 0.0004], [r * 1.012, z * 0.5], [r * 1.035, z + 0.0002], [r * 1.07, z + 0.0011], [R * 0.972, z + 0.0011], [R * 0.994, z + 0.0004], [R, z - 0.0007]]; for (let y = z - 0.0016; y - 0.0016 > z - deep; y -= 0.0019) P.push([R, y], [R - 0.0006, y - 0.0004], [R - 0.0006, y - 0.0011], [R, y - 0.0015]); P.push([R, z - deep + 0.0004], [R * 0.985, z - deep]);
+  const g = new THREE.LatheGeometry(P.map(p => new THREE.Vector2(p[0], p[1])), 80); g.rotateX(Math.PI / 2); return g;
 }
+// ---------------------------------------------------------------- the glass in a red dot sight
+/** The lit mark of a red dot sight. It is not painted on the glass: a real one is thrown out by a curved mirror, so it hangs far away
+ *  and stays on what the gun points at, wherever in the glass your eye sees it, and you only see it from right behind the gun. */
+const markMat = kind => (markMat[kind] ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { r: { value: 0.017 } }, defines: { HOLO: kind === 'holo' ? 1 : 0 },
+  vertexShader: 'varying vec3 vP; varying vec3 vE; void main(){ vP = position; vE = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `varying vec3 vP; varying vec3 vE; uniform float r;
+    void main(){
+      if (vE.z < vP.z) discard; vec2 s = (vP.xy - vE.xy) / max(vE.z - vP.z, 0.001); float g = length(s), a = max(fwidth(g) * 0.75, 0.0001), rim = 1.0 - smoothstep(0.86, 0.99, length(vP.xy) / r); vec3 c = vec3(0.0);
+      #if HOLO
+        float e = abs(g - 0.0235), k = 1.0 - smoothstep(0.00085 - a, 0.00085 + a, e); vec2 m = abs(s); float t = step(0.0235, max(m.x, m.y)) * step(max(m.x, m.y), 0.0285) * (1.0 - smoothstep(0.0008 - a, 0.0008 + a, min(m.x, m.y))); k = max(k, t);
+        float d = 1.0 - smoothstep(0.0013 - a, 0.0013 + a, g); c = vec3(3.2, 0.16, 0.08) * max(k * 0.8, d) + vec3(0.8, 0.5, 0.4) * d + vec3(1.0, 0.05, 0.02) * (exp(-e * 700.0) * 0.16 + exp(-g * 520.0) * 0.4);
+        c *= 0.86 + 0.14 * sin(s.x * 5200.0) * sin(s.y * 5200.0);
+      #else
+        float d = 1.0 - smoothstep(0.0024 - a, 0.0024 + a, g); c = vec3(4.2, 0.22, 0.12) * d + vec3(1.2, 0.7, 0.6) * (1.0 - smoothstep(0.0009, 0.002, g)) + vec3(1.0, 0.05, 0.02) * exp(-g * 330.0) * 0.5;
+      #endif
+      gl_FragColor = vec4(c * rim, 1.0);
+      #include <colorspace_fragment>
+    }` }));
 let glassMats;
 /** Glass across the sight's tube, found by feeling outwards from its middle: a faint tint, the world reflected in its coated
  *  surface (from the same reflections the rest of the gun uses), and the lit mark, which shows only from behind. */
@@ -130,7 +149,7 @@ function sightGlass(g, kind) {
   glassMats ||= { tint: new THREE.MeshBasicMaterial({ color: '#cfe0f4', blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, depthWrite: false }),
     shine: new THREE.MeshPhysicalMaterial({ color: '#000000', metalness: 0, roughness: 0.03, specularIntensity: 1, envMapIntensity: 3.5, iridescence: 1, iridescenceIOR: 1.45, iridescenceThicknessMinimum: 260, iridescenceThicknessMaximum: 480, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }) };
   const disc = new THREE.CircleGeometry(r, 32), grp = new THREE.Group(); grp.position.copy(at); grp.name = 'sight_glass';
-  const tint = new THREE.Mesh(disc, glassMats.tint), shine = new THREE.Mesh(disc, glassMats.shine), mark = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: reticle(kind), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, side: THREE.FrontSide }));
+  const tint = new THREE.Mesh(disc, glassMats.tint), shine = new THREE.Mesh(disc, glassMats.shine), mark = new THREE.Mesh(disc, markMat(kind)); mark.material.uniforms.r.value = r;
   // a little curve to the front glass so the reflection bends at the edge, like a real lens
   const pos = shine.geometry.attributes.position; shine.geometry = shine.geometry.clone(); const P = shine.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i); P.setZ(i, -(x * x + y * y) / (r * 9)); } shine.geometry.computeVertexNormals(); void pos;
   tint.position.z = 0.004; shine.position.z = -0.012; mark.position.z = -0.02; tint.renderOrder = 5; shine.renderOrder = 6; mark.renderOrder = 7;

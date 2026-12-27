@@ -160,8 +160,7 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border: 0; bo
 #armor { font: 600 16px/1 var(--wide); color: #a9d4ff; white-space: nowrap; } #armor::before { content: "Armour "; color: #e2e7ec; }
 #nades { position: absolute; right: 18px; bottom: 92px; display: flex; align-items: center; gap: 8px; font: 600 17px/1 var(--wide); } #nades span { opacity: .65; } #nades span.on { opacity: 1; }
 #near { position: absolute; left: 50%; top: 56%; transform: translateX(-50%); padding: 7px 12px; background: var(--plate); border-radius: 5px; font-weight: 600; text-shadow: none; white-space: nowrap; }
-#scope { position: absolute; inset: 0; background: radial-gradient(circle at center, transparent 43.6vh, #000 44vh); } #scope::before, #scope::after { content: ""; position: absolute; background: #0a0a0a; } #scope::before { left: 50%; top: 0; bottom: 0; width: 1.5px; margin-left: -.75px; } #scope::after { top: 50%; left: 0; right: 0; height: 1.5px; margin-top: -.75px; }
-#scope i { position: absolute; left: 50%; top: 50%; width: 88vh; height: 88vh; margin: -44vh; border-radius: 50%; box-shadow: inset 0 0 9vh 1vh rgba(0, 0, 0, .75), 0 0 0 3px #000; }
+#zoom { position: absolute; left: calc(50% + min(43vh, 40vw)); top: 66%; opacity: 0; transition: opacity .25s; font: 700 30px/1 var(--wide); font-variant-numeric: tabular-nums; } #zoom.on { opacity: 1; } #zoom i { display: block; width: 64px; height: 3px; margin-top: 8px; background: rgba(255, 255, 255, .25); } #zoom i::before { content: ''; display: block; height: 100%; width: calc(var(--air, 1) * 100%); background: #fff; } body.touch #zoom { left: auto; right: calc(50% + min(43vh, 40vw)); text-align: right; } body.touch #zoom i { margin-left: auto; } body.scoped #slots { opacity: 0; } body.scoped #hint.on { opacity: 1; }
 
 /* ---- buy menu */
 #buy { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; gap: 14px; padding: clamp(14px, 3.4vh, 40px) clamp(14px, 3.4vw, 60px); background: rgba(13, 17, 22, .9); overflow: auto; }
@@ -212,6 +211,7 @@ body.touch #tape { display: none; } @media (prefers-reduced-motion: reduce) { #t
 #talk p b { display: none; } #talk .over { left: 0; top: 0; transform-origin: 50% 100%; } #talk .over::after { content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: #f6f4ec; }
 #talk [data-mood="2"] { font-size: 24px; } #talk [data-mood="3"] { background: #b5271b; color: #fff; } #talk [data-mood="3"].over::after { border-top-color: #b5271b; } #talk [data-mood="4"] { background: #3a3f45; color: #e8e8e4; } #talk [data-mood="4"].over::after { border-top-color: #3a3f45; }
 #talk .line { left: 50%; bottom: max(17%, 124px); color: #fff; background: rgba(8, 11, 14, .78); max-width: min(620px, 90vw); } #talk .line b { display: inline; margin-right: 9px; color: #ffc861; }
+#talk.eye .line { bottom: 14px; font-size: 17px; padding: 5px 11px 6px; } #talk.eye .line[data-mood] { font-size: 17px; }
 @keyframes say { from { opacity: 0; } }
 .aimset { position: relative; } #aimshow { position: relative; width: 64px; height: 52px; border-radius: 6px; background: linear-gradient(115deg, #54606b, #a9a08c 55%, #39424a); --g: 6px; } #aimshow .aim { position: absolute; left: 50%; top: 50%; }
 .aimset .seg { grid-column: 2 / 3; } #aimshow { width: 52px; height: 44px; } .set .swatches { grid-column: 2 / 4; } .set .swatches button { height: 26px; border-radius: 5px; }
@@ -221,10 +221,10 @@ body.touch #tape { display: none; } @media (prefers-reduced-motion: reduce) { #t
 #fpv canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; } #fpv p { position: absolute; margin: 0; display: grid; } #fpv .tl { left: 5vw; top: 5vh; } #fpv .tr { right: 5vw; top: 5vh; color: #ff6a55; } #fpv .bl { left: 5vw; bottom: 6vh; } #fpv .br { right: 5vw; bottom: 6vh; } #fpv .low { color: #ff6a55; } #fpv p span { white-space: nowrap; } .flying .splash { display: none; }
 #fpv .gone { display: none; left: 0; right: 0; top: 44%; text-align: center; font-size: 44px; } #fpv.lost .gone { display: block; } #fpv.lost p:not(.gone), #fpv.lost i { display: none; }
 #fpvline { position: absolute; left: 50%; top: 50%; width: 34vh; height: 2px; margin: -1px -17vh; background: linear-gradient(90deg, #fff 32%, transparent 32% 68%, #fff 68%); box-shadow: 0 0 2px rgba(0, 0, 0, .8); } #fpvdot { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 2px #000, inset 0 0 2px #000; }
-body.flying #cross, body.flying #ammo, body.flying #slots, body.flying #purse, body.flying #nades, body.flying #hp, body.flying #tape, body.flying #scope, body.flying #count, body.flying #near { visibility: hidden; }
+body.flying #cross, body.flying #ammo, body.flying #slots, body.flying #purse, body.flying #nades, body.flying #hp, body.flying #tape, body.flying #zoom, body.flying #count, body.flying #near { visibility: hidden; }
 
 /* ---- watching yourself die */
-body.dying #cross, body.dying #ammo, body.dying #slots, body.dying #purse, body.dying #nades, body.dying #hp, body.dying #tape, body.dying #scope, body.dying #near { visibility: hidden; } .dying .splash { display: none; }
+body.dying #cross, body.dying #ammo, body.dying #slots, body.dying #purse, body.dying #nades, body.dying #hp, body.dying #tape, body.dying #zoom, body.dying #near { visibility: hidden; } .dying .splash { display: none; }
 body.dying #down { background: linear-gradient(transparent 62%, rgba(20, 2, 2, .62)); justify-content: flex-end; padding-bottom: 7vh; transition-delay: 1.1s; } body.dying #down b { font-size: 40px; }
 
 /* ---- phones and tablets: --k is the button size from the settings, the insets keep clear of the notch */
@@ -269,14 +269,13 @@ body.touch #fpv .tl { left: calc(76px + env(safe-area-inset-left)); top: calc(10
 
 #tkd { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); padding: 7px 12px; background: var(--plate); border-radius: 5px; font-weight: 600; text-shadow: none; white-space: nowrap; } #tkd[hidden] { display: none; } #tkd kbd { padding: 3px 5px; min-width: 18px; } .touch #tkd kbd { display: none; }
 body::before, body::after { content: ''; position: fixed; left: 0; right: 0; height: 9vh; background: #000; z-index: 4; pointer-events: none; transform: scaleY(0); transform-origin: top; transition: transform .3s; top: 0; } body::after { top: auto; bottom: 0; transform-origin: bottom; } body.cine::before, body.cine::after { transform: none; }
-body.cine #cross, body.cine #ammo, body.cine #slots, body.cine #purse, body.cine #nades, body.cine #hp, body.cine #tape, body.cine #scope, body.cine #count, body.cine #near, body.cine #tkd, body.cine #hint, body.cine #touch, body.cine #armor { visibility: hidden; }
+body.cine #cross, body.cine #ammo, body.cine #slots, body.cine #purse, body.cine #nades, body.cine #hp, body.cine #tape, body.cine #zoom, body.cine #count, body.cine #near, body.cine #tkd, body.cine #hint, body.cine #touch, body.cine #armor { visibility: hidden; }
 
 /* slow motion: the world goes green */
 #rush { position: fixed; inset: 0; pointer-events: none; z-index: 2; background: rgba(50, 255, 160, 0.42); mix-blend-mode: color; }
 #rushv { position: fixed; inset: 0; pointer-events: none; z-index: 2; background: radial-gradient(ellipse at center, rgba(0, 45, 25, 0.22) 40%, rgba(0, 55, 32, 0.72) 100%); }
 
 /* the scope is drawn by the game itself now (js/scope.js) */
-#scope { display: none !important; }
 /* the winter map: faded like an old photo, darker at the corners */
 body.nostalgic #view { filter: sepia(0.1) saturate(0.94) contrast(1.05); }
 #oldvig { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 1; }

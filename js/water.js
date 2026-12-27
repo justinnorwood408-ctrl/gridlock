@@ -29,3 +29,37 @@ export function waterMaterial({ shallow = '#4a3f2c', deep = '#15120c', clear = 0
   };
   m.customProgramCacheKey = () => 'water' + [shallow, deep, clear, wave, flow, film, filmC].join(); return m;
 }
+
+/** Water that falls over an edge all the way round. At the top it is a clear, smooth skin; it speeds up, tears into ropes and strings, and ends as white drops.
+ *  round: how many ropes go round it, tall: how high the fall is in metres. Its uv runs round (x) and down (y). */
+export function fallMaterial({ round = 60, tall = 1.2, name = 'fall' } = {}) {
+  const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.1, metalness: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, name }), F = v => v.toFixed(4);
+  m.onBeforeCompile = s => {
+    s.uniforms.uTide = tide; s.vertexShader = 'varying vec2 vFall;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFall = uv;');
+    s.fragmentShader = 'varying vec2 vFall; uniform float uTide;\n' + s.fragmentShader.replace('#include <lights_pars_begin>', `#include <lights_pars_begin>
+      // noise that meets itself after one time round: n cells round, any number down
+      float fN(float x, float y, float n){ float i = floor(x), j = floor(y), f = fract(x), g = fract(y); f = f * f * (3.0 - 2.0 * f); g = g * g * (3.0 - 2.0 * g); float a = mod(i, n), b = mod(i + 1.0, n); return mix(mix(airH(vec2(a, j)), airH(vec2(b, j)), f), mix(airH(vec2(a, j + 1.0)), airH(vec2(b, j + 1.0)), f), g); }
+      float fallAt(vec2 p){ float d = ${F(tall)} * p.y, run = sqrt(d + 0.02) * 4.6 - uTide * 4.4, n = ${F(round)}; float sway = (fN(p.x * 9.0, p.y * 1.4 - uTide * 0.9, 9.0) - 0.5) * 0.9 * p.y;
+        return fN(p.x * n + sway, run * 0.55, n) * 0.5 + fN(p.x * n * 3.0 + sway * 3.0 + 5.0, run * 1.5, n * 3.0) * 0.32 + fN(p.x * n * 8.0 + sway * 8.0, run * 4.0, n * 8.0) * 0.18; }`)
+    .replace('#include <map_fragment>', `
+      float fk = fallAt(vFall), fd = vFall.y, tear = smoothstep(0.12, 0.95, fd), body = smoothstep(mix(-0.1, 0.40, tear), mix(0.55, 0.60, tear), fk), white = smoothstep(0.5, 0.74, fk) * (0.18 + 0.82 * smoothstep(0.1, 0.8, fd));
+      diffuseColor.rgb = mix(vec3(0.42, 0.55, 0.56), vec3(0.93, 0.96, 0.97), white); diffuseColor.a = body * mix(0.2, 0.62, max(white, tear * 0.55)) * smoothstep(0.0, 0.03, fd);`)
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.06, 0.55, white);')
+    .replace('#include <normal_fragment_maps>', `
+      { vec2 ex = dFdx(vFall), ey = dFdy(vFall); float w = 1.5 * max(max(length(ex), length(ey)), 0.0004), g = clamp((fallAt(vFall + vec2(w, 0.0)) - fallAt(vFall - vec2(w, 0.0))) / (w * ${F(round)} * 2.4), -1.4, 1.4); vec3 side = normalize(cross(normal, vec3(0.0, 1.0, 0.0) * mat3(viewMatrix) + vec3(1e-4))); normal = normalize(normal - side * g * 0.9); }`);
+  };
+  m.customProgramCacheKey = () => 'fall' + [round, tall].join(); return m;
+}
+/** Where falling water lands: churned white water that rings out, and the spray above it. up: this is the spray, a low wall of flying drops. */
+export function foamMaterial(up = false) {
+  const m = new THREE.MeshStandardMaterial({ color: '#f4f8f8', roughness: up ? 0.3 : 0.6, metalness: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, name: up ? 'spray' : 'foam' });
+  m.onBeforeCompile = s => {
+    s.uniforms.uTide = tide; s.vertexShader = 'varying vec2 vFall;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFall = uv;');
+    s.fragmentShader = 'varying vec2 vFall; uniform float uTide;\n' + s.fragmentShader.replace('#include <map_fragment>', up
+      ? `vec2 fp = vec2(vFall.x * 190.0, vFall.y * 5.0 - uTide * 5.0 + 3.0 * vFall.y * vFall.y), fi = floor(fp), ff = fract(fp) - 0.5; float fh = airH(fi + 3.0); vec2 o = vec2(airH(fi + 11.0) - 0.5, airH(fi + 23.0) - 0.5) * 0.6;
+        diffuseColor.a = step(0.45 + 0.5 * vFall.y, fh) * (1.0 - smoothstep(0.1, 0.24, length((ff - o) * vec2(1.0, 0.7)))) * (1.0 - vFall.y) * 0.8 + 0.16 * airN(vec2(vFall.x * 40.0, vFall.y * 2.0 - uTide * 2.2)) * (1.0 - smoothstep(0.0, 0.8, vFall.y));`
+      : `vec3 fw = gWorld(-vViewPosition); float edge = smoothstep(0.0, 0.25, vFall.y) * smoothstep(1.0, 0.3, vFall.y), n = airN(fw.xz * 16.0 + uTide * vec2(1.9, -1.3)) * 0.5 + airN(fw.xz * 37.0 - uTide * vec2(1.4, 2.3)) * 0.32 + airN(fw.xz * 90.0 + uTide * 3.0) * 0.18;
+        diffuseColor.a = edge * smoothstep(0.64 - 0.24 * edge, 0.86 - 0.18 * edge, n) * 0.8;`);
+  };
+  m.customProgramCacheKey = () => 'foam' + up; return m;
+}

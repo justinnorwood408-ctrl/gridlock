@@ -4,7 +4,7 @@ import { calibre } from './flesh.js';
 import { GROUP } from './physics.js';
 import { input } from './input.js';
 import { BEND } from './lens.js';
-import { GUNS, gunModel, magPart } from './guns.js';
+import { GUNS, gunModel, magPart, EYE } from './guns.js';
 import { modded, measure, fit, kitOf, loadout } from './loadout.js';
 import { Toss } from './toss.js';
 import { Phone } from './phone.js';
@@ -84,8 +84,6 @@ function style(w, clip) {
 const LENS_ON_SCREEN = 0.265;
 /** The same before the body camera's lens bends the picture: the glass's radius, where 1 is half the height. Less on a phone held upright. */
 export const lensSize = A => { const s = 2 * LENS_ON_SCREEN * Math.min(1, A * 1.6), k = settings.bodycam ? BEND : 0; return s * (1 + k * s * s / (A * A + 1)) / (1 + k); };
-/** The glass at the back of each gun's scope, in the gun's own frame: its middle (across, up, back) just clear of the model's own dark lens, and how wide the tube is there. */
-const EYE = { awp: [0, 0.0535, 0.0734, 0.0158], ssg08: [0, 0.0521, 0.0489, 0.0157], xm2010: [0, 0.0404, -0.0391, 0.0171], gustaf: [-0.1581, 0.0575, -0.0323, 0.01155], aug: [0, 0.0646, 0.0424, 0.0128] };
 /** How each kind of gun jumps: back into you, muzzle up from the hip, the same while aiming, twist, the nod it gives your head, and how fast it wanders from side to side. */
 const FEEL = { pistol: [1.05, 4.2, 2.6, 2.6, 0.35, 0.5], smg: [1.05, 1.5, 1.3, 1.9, 0.25, 0.52], rifle: [1.25, 1.9, 1.5, 1.8, 0.45, 0.36], ak: [1.45, 2.3, 1.8, 2.5, 0.65, 0.26], shotgun: [1.75, 2.9, 3.2, 1.7, 1.5, 0.4], sniper: [1.4, 2.1, 2.2, 1.3, 1.7, 0.4], lmg: [1.15, 1.5, 1.6, 2.8, 0.55, 0.17], rocket: [1.2, 1.4, 1.5, 1, 1.5, 0.4] };
 /** The right sleeve came pulled out over the wrist, torn and far too wide so close to the eye: push it up the arm, like the left one. */
@@ -130,6 +128,17 @@ export class Weapon {
   /** The slot in your hands, or the one on its way: 0 main gun, 1 pistol, 2 physics gun, 3 builder. */
   get shown() { return this.state === 'holster' ? this.nextSlot : this.slot; }
   get scoped() { return this.tool === 0 && !!this.gun.scope && this.ads > 0.92; }
+  /** How far your eye is behind the scope: 0 from the hip, 1 looking through it. Everything about a scope follows this, so nothing jumps. */
+  get through() { return this.tool === 0 && this.gun.scope ? THREE.MathUtils.smoothstep(this.ads, 0.42, 0.97) : 0; }
+  /** The scope's power ring: what it is turned to, 1 is as it comes. It moves a little slower than you turn it. */
+  get zoom() { return this.rings?.[this.id]?.now ?? 1; }
+  /** Turn the ring one click, in (1) or out (-1). False: this gun has none, or you are not looking through it. */
+  turnRing(s) {
+    const g = this.gun, R = g.scope && g.ring; if (!R || !(this.through > 0.6)) return false; const Z = ((this.rings ||= {})[this.id] ||= { now: 1, want: 1 }), was = Z.want; Z.want = clamp(Z.want * Math.pow(1.19, s), R[0], R[1]);
+    if (Math.abs(Z.want - was) > 1e-3) { game.audio?.play('click', { gain: 0.16, rate: rand(1.5, 1.75), wet: 0.02 }); this.ringT = 1.6; } return true;
+  }
+  /** What the glass blows up right now, 1 is nothing. */
+  get power() { return this.gun.scope ? 1.32 / this.gun.scope * this.zoom : 1; }
 
   /** Hang the other guns on the Fennec's bones, so its hands and animations carry them. */
   _guns() {
@@ -345,7 +354,7 @@ export class Weapon {
     if (cam2) { _q.copy(base).invert().multiply(p.aimQ); base.multiply(_e2.identity().slerp(_q, Math.tan(vc.fov * DEG / 2) / Math.tan(cam.fov * DEG / 2))); }
     this.root.position.copy(cam.position); cam.quaternion.multiply(this.camQ); this.root.quaternion.copy(base); if (calmed) this.root.quaternion.slerp(cam.quaternion, calmed); cam.updateMatrixWorld();
     const wide = 2 * Math.atan(Math.tan(settings.fov * DEG / 2) / (16 / 9)), zoom = 2 * Math.atan(Math.tan(settings.fov * (this.tool === 0 && this.gun.scope ? 0.8 : 0.76) * DEG / 2) / (16 / 9)), run = p.sprinting ? 1 : 0; this.fovRun = damp(this.fovRun || 0, run, 7, rdt); const lens = f => 2 * Math.atan(Math.tan(f / 2) * glass);
-    const flat = lerp(wide, zoom, a) * (1 + this.fovRun * (cam2 ? 0 : 0.05) * (1 - a)), fov = lens(flat) / DEG; if (Math.abs(cam.fov - fov) > 0.001) { cam.fov = fov; cam.updateProjectionMatrix(); } this.lookScale = Math.tan(flat / 2) / Math.tan(wide / 2);
+    const flat = lerp(wide, zoom, a) * (1 + this.fovRun * (cam2 ? 0 : 0.05) * (1 - a)), fov = lens(flat) / DEG; if (Math.abs(cam.fov - fov) > 0.001) { cam.fov = fov; cam.updateProjectionMatrix(); } this.lookScale = Math.tan(flat / 2) / Math.tan(wide / 2) * lerp(1, Math.pow(this.power, -0.78), this.through); this._steady(rdt);
     vc.position.copy(cam.position); vc.quaternion.copy(cam.quaternion); vc.fov = lens(lerp(50, 41, a) * DEG) / DEG; vc.updateProjectionMatrix(); vc.updateMatrixWorld(); if (this.phone.k > 0 || this.phone.want) this.phone.page();
     this.root.visible = (!p.dead || lw < 0.98) && !(this.scoped && !this.view.ocular); this.root.updateMatrixWorld(true);
     // a scope is held with its eyepiece a little way from your eye, as a real one is, so you see the scope round its glass
@@ -355,6 +364,12 @@ export class Weapon {
     this._wisp(dt); this.glow.intensity = damp(this.glow.intensity, 0, 38, dt); this.glow.position.set(-0.22, 0.34, -0.3).applyQuaternion(cam.quaternion).add(cam.position);
     this._beam(rdt);
     const at = this.att[this.tool]; if (at) { at.position.copy(this.flashHolder.position); at.quaternion.copy(this.flashHolder.quaternion); at.core.rotation.y += rdt * 2.2; at.core.rotation.x += rdt * 1.3; const hold = game.tools?.held ? 1.6 : 1; at.core.scale.setScalar(hold * (1 + 0.12 * Math.sin(t * 9))); at.updateMatrixWorld(true); }
+  }
+  /** Holding your breath: the picture in the scope lies nearly still for a few seconds, then you need air. */
+  _steady(rdt) {
+    const Z = this.rings?.[this.id]; if (Z) Z.now = damp(Z.now, Z.want, 13, rdt); if (this.ringT > 0) this.ringT -= rdt; const T = this.through, want = T > 0.9 && (input.held('ShiftLeft') || input.held('ShiftRight')) && !this.gasp;
+    this.air = clamp((this.air ?? 1) + (want ? -rdt / 5 : rdt / (this.gasp ? 3.2 : 2.4)), 0, 1); if (this.air <= 0) this.gasp = true; else if (this.gasp && this.air > 0.55 && !input.held('ShiftLeft')) this.gasp = false;
+    this.hold = damp(this.hold || 0, want ? 1 : this.gasp ? -0.8 * (1 - this.air) : 0, want ? 7 : 4, rdt);
   }
   _kit() {
     const id = this.tool === 0 ? this.vis : null; for (const k in this.kits) this.kits[k].g.visible = k === id; this.muzzleLen = 0; const K = id && this.kits[id]; if (!K) return;
