@@ -101,6 +101,8 @@ const skins = {}, BASE = { eye: 0.045, slide: 0.03, load: [0, 0, 0], hold: [0, 0
 const skin = (id, view) => (skins[id + view] ||= packs[id].bump ? paintedMaterial(packs[id].look, packs[id].bump) : gunMaterial(packs[id].look));
 /** Guns in your hands get brighter reflections than the ones lying about. */
 export function gunShine(env, k) { gunShine.v = [env, k]; for (const id in packs) { const m = skin(id, 1); m.envMap = env; m.envMapIntensity = k; } }
+/** The same light, more or less of it: in a dark room the gun in your hands would be a black shape. */
+export function gunLift(q) { const [, k] = gunShine.v || []; if (k) for (const id in packs) skin(id, 1).envMapIntensity = k * q; }
 /** The three moving groups of one gun (body, slide, mag) with shared geometry, plus where its muzzle and sights are. */
 export function gunModel(id) {
   let g; if (packs[id]) { const D = packs[id]; g = { info: { ...BASE, ...D.info } }; ['body', 'slide', 'mag'].forEach((p, i) => { g[p] = new THREE.Group(); const geo = D.lods[0].parts[i]; if (geo) { const q = new THREE.Mesh(geo, skin(id, 1)); q.name = id + '_' + p; g[p].add(q); } }); }

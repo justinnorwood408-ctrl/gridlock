@@ -4,7 +4,7 @@ import { calibre } from './flesh.js';
 import { GROUP } from './physics.js';
 import { input } from './input.js';
 import { BEND } from './lens.js';
-import { GUNS, gunModel, magPart, EYE } from './guns.js';
+import { gunLift, GUNS, gunModel, magPart, EYE } from './guns.js';
 import { modded, measure, fit, kitOf, loadout } from './loadout.js';
 import { Toss } from './toss.js';
 import { Phone } from './phone.js';
@@ -103,7 +103,7 @@ export class Weapon {
     this.scene = scene; this.inv = this._start(); this.gi = 0; this.slot = 0; this.nextSlot = 0; this.tool = 0; this.vis = 'fennec'; this.bolt = 0; this.slideX = 0; this.load = 0; this.ads = 0; this.sprint = 0; this.lower = 0; this.heat = 0; this.nextShot = 0; this.shots = 0; this.lastShot = -9; this.lookScale = 1; this.state = 'idle'; this.kills = 0;
     this.root = new THREE.Group(); this.pose = new THREE.Group(); this.root.add(this.pose); const m = this.model = gltf.scene; m.scale.setScalar(0.0254); m.quaternion.copy(Y180); this.pose.add(m);
     this.bones = {}; m.traverse(o => { o.layers.set(1); if (o.isBone || !o.isMesh) this.bones[o.name] = o; if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; o.receiveShadow = true; if (o.isSkinnedMesh && /arms_otter/.test(o.material.name)) pushSleeve(o); } });
-    game.viewEnv = (env, k) => m.traverse(o => { if (o.material?.isMeshStandardMaterial) { o.material.envMap = env; o.material.envMapIntensity = k; } });
+    const own = []; m.traverse(o => { if (o.material?.isMeshStandardMaterial) own.push(o.material); }); let lit = 1; game.viewEnv = (env, k) => { lit = k; this.dim = -1; for (const q of own) { q.envMap = env; q.envMapIntensity = k; } }; game.viewLift = q => { for (const o of own) o.envMapIntensity = lit * q; gunLift(q); };
     scene.add(this.root); this.mixer = new THREE.AnimationMixer(m); this.acts = {}; this.dur = {};
     for (const c of gltf.animations) this._act(c.name, c);
     this._act('idle', Object.assign(gltf.animations.find(c => c.name === 'fire').clone(), { name: 'idle' })); this.acts.idle.timeScale = 0;
@@ -298,8 +298,8 @@ export class Weapon {
   land(v) { this.drop.kick(-Math.min(v, 18) * 0.035); }
 
   _flash() {
-    // as many lamps for the gun as for the world (one stays dark): then its picture can use the same settings
-    this.flash = new Muzzle(1); this.glow = new THREE.PointLight('#ffb368', 0, 3, 1.5); this.glow.layers.set(1); this.scene.add(this.glow); { const still = new THREE.PointLight('#000', 0, 0.1); still.layers.set(1); this.scene.add(still); } this.flashHolder = new THREE.Group(); this.flashHolder.add(this.flash.group); this.scene.add(this.flashHolder); this.hot = 0;
+    // as many lamps for the gun as for the world: then its picture can use the same settings. The second one is what a dark room throws back at the gun
+    this.flash = new Muzzle(1); this.glow = new THREE.PointLight('#ffb368', 0, 3, 1.5); this.glow.layers.set(1); this.scene.add(this.glow); { const f = this.fill = new THREE.PointLight('#e6e0d4', 0, 3, 1); f.layers.set(1); this.scene.add(f); } this.flashHolder = new THREE.Group(); this.flashHolder.add(this.flash.group); this.scene.add(this.flashHolder); this.hot = 0;
   }
   /** Coils for the physics gun and a small hologram for the builder, fixed to the gun's muzzle. */
   _attachments() {
@@ -333,6 +333,7 @@ export class Weapon {
 
     // camera movement baked into the animations (reload nods, melee swings)
     const tc = this.bones.tag_camera, C = this.camRest; _q2.copy(C.parentQ); this.camQ.copy(Y180).multiply(_q2).multiply(tc.quaternion).multiply(C.q).multiply(_q2.invert()).multiply(_q.copy(Y180).invert());
+    { const q = Math.round((game.xr?.on ? 0 : game.lens?.u.inn.value || 0) * 10) / 10; if (q !== this.dim) { this.dim = q; game.viewLift(1 + 1.4 * q); } this.fill.intensity = damp(this.fill.intensity, 1.7 * q, 5, rdt); this.fill.position.set(-0.4, 0.5, 0.2).applyQuaternion(cam.quaternion).add(cam.position); }
     const cam2 = settings.bodycam, glass = cam2 ? 1 + BEND : 1, base = _q2.copy(cam.quaternion), t = performance.now() * 0.001, S = this.sway;
     if (look) { const q = cam2 ? 0.45 : 1; S.x.kick(clamp(-look[0], -0.12, 0.12) * 5.5 * q); S.y.kick(clamp(-look[1], -0.12, 0.12) * 5.5 * q); S.roll.kick(clamp(-look[0], -0.12, 0.12) * 7); }
     for (const s in S) S[s].update(rdt); const K = this.k; for (const s in K) K[s].update(dt); this.drop.update(dt);
@@ -384,12 +385,12 @@ export class Weapon {
       const dot = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color: '#ff3020', transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, toneMapped: false, sizeAttenuation: false })); dot.scale.setScalar(0.016); this.laser = { line, dot }; this.scene.add(line, dot); }
     if (this.laser) { const { line, dot } = this.laser; line.visible = dot.visible = !!las; if (las) { const o = _o.copy(game.camera.position), d = _d.set(0, 0, -1).applyQuaternion(p.aimQ), h = this._trace(o, d, 300), end = h ? h.point : _w.copy(o).addScaledVector(d, 300); dot.position.copy(end).addScaledVector(d, -0.02); dot.material.opacity = 0.75 + Math.random() * 0.25;
       const m = this.muzzleWorld(_v), P = line.geometry.attributes.position; P.setXYZ(0, m.x, m.y, m.z); P.setXYZ(1, end.x, end.y, end.z); P.needsUpdate = true; line.material.opacity = 0.18 * (1 - this.ads * 0.7); } }
-    if (tor && !this.torch) { const L = this.torch = new THREE.SpotLight('#fff3dc', 0, 48, 0.34, 0.55, 1.4); this.scene.add(L, L.target); }
-    if (this.torch) { const L = this.torch; L.intensity = damp(L.intensity, tor ? 60 + 25 * raw.k : 0, 18, rdt); if (L.intensity > 0.05) { const d = _d.set(0, 0, -1).applyQuaternion(p.aimQ); L.position.copy(game.camera.position).addScaledVector(_v.set(0.12, -0.12, 0).applyQuaternion(p.aimQ), 1); L.target.position.copy(game.camera.position).addScaledVector(d, 12); L.target.updateMatrixWorld(); } }
+    if (tor && !this.torch) { const L = this.torch = new THREE.SpotLight('#fff3dc', 0, 52, 0.5, 1, 1.25); this.scene.add(L, L.target); }
+    if (this.torch) { const L = this.torch; { let k = 1; if (tor) { const h = game.phys.ray(game.camera.position, _d.set(0, 0, -1).applyQuaternion(p.aimQ), 9, GROUP.bullet); k = this.beamK = damp(this.beamK ?? 1, h ? clamp(Math.pow(h.t / 9, 1.15), 0.05, 1) : 1, 9, rdt); } L.intensity = damp(L.intensity, tor ? 58 * k : 0, 18, rdt); } if (L.intensity > 0.05) { const d = _d.set(0, 0, -1).applyQuaternion(p.aimQ); L.position.copy(game.camera.position).addScaledVector(_v.set(0.12, -0.12, 0).applyQuaternion(p.aimQ), 1); L.target.position.copy(game.camera.position).addScaledVector(d, 12); L.target.updateMatrixWorld(); } }
   }
   /** The light on the gun, on or off. The first time its shaders are made ready beforehand, so nothing stops for it. */
   async light() {
-    if (this.tool !== 0 || this.lampWait) return; game.audio?.play('click', { gain: 0.5, rate: 1.5 }); if (!this.torch) { const L = this.torch = new THREE.SpotLight('#fff3dc', 0, 48, 0.34, 0.55, 1.4); this.scene.add(L, L.target); this.lampWait = true; const busy = game.ready?.(); if (busy) { L.visible = false; await Promise.race([busy, new Promise(r => setTimeout(r, 4000))]); L.visible = true; } this.lampWait = false; } this.lamp = !this.lamp;
+    if (this.tool !== 0 || this.lampWait) return; game.audio?.play('click', { gain: 0.5, rate: 1.5 }); if (!this.torch) { const L = this.torch = new THREE.SpotLight('#fff3dc', 0, 52, 0.5, 1, 1.25); this.scene.add(L, L.target); this.lampWait = true; const busy = game.ready?.(); if (busy) { L.visible = false; await Promise.race([busy, new Promise(r => setTimeout(r, 4000))]); L.visible = true; } this.lampWait = false; } this.lamp = !this.lamp;
   }
   /** 0 held normally, 1 lying on its side for a new magazine. Quick over, a hold, quick back. */
   _side(dt) {

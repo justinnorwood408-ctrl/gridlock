@@ -220,7 +220,7 @@ function leftVR() { renderer.setAnimationLoop(null); applyQuality(); resize(); g
 const $lead = t => { document.getElementById('lead').textContent = t; };
 function enter(first) {
   if (mode === 'play') return; mode = 'play'; input.clear(); last = performance.now(); ui.show('play'); game.paused = false;
-  if (first) { game.started = true; intro = 1; game.weapon.play('draw_first', { fade: 0.001 }); for (const n of game.npcs.list) n.free(); if (!input.touch) ui.hint('<kbd>Q</kbd> <kbd>E</kbd> peek <kbd>Tab</kbd> your phone <kbd>B</kbd> buys guns <kbd>1</kbd> to <kbd>4</kbd> switch <kbd>Esc</kbd> pause', 11); }
+  if (first) { game.started = true; intro = 1; game.weapon.play('draw_first', { fade: 0.001 }); for (const n of game.npcs.list) n.free(); if (!input.touch) ui.hint(raw.on ? '<kbd>F</kbd> look at your magazine <kbd>Y</kbd> gun light <kbd>Q</kbd> <kbd>E</kbd> peek <kbd>Tab</kbd> your phone <kbd>B</kbd> buys guns <kbd>Esc</kbd> pause' : '<kbd>Q</kbd> <kbd>E</kbd> peek <kbd>Tab</kbd> your phone <kbd>B</kbd> buys guns <kbd>1</kbd> to <kbd>4</kbd> switch <kbd>Esc</kbd> pause', 11); }
 }
 function pause() { if (game.xr?.on) return; if (mode !== 'play' && mode !== 'menu' && mode !== 'buy') return; mode = 'pause'; input.clear(); game.tools.drop(); game.paused = true; game.audio.suspend(true); freeMouse(); ui.show('pause'); }
 function openMenu() { if (mode !== 'play' || game.takedown.on || game.cine.on || game.player.dead || game.heavy.flying || (game.weapon.state === 'throw' && game.weapon.toss.pulled)) return; mode = 'menu'; input.clear(); freeMouse(); ui.show('menu'); game.audio.ui('click'); }

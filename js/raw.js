@@ -3,7 +3,7 @@
 import { game, settings, damp } from './core.js';
 
 const $ = id => document.getElementById(id);
-export const READY = false;     // not finished yet: no switch for it, and never on
+export const READY = true;
 /** Metres a second, and how fast you get there and stop again. */
 export const FEET = { walk: 3.5, sprint: 6.9, crouch: 1.9, go: 17, run: 8.5, stop: 15, turn: 40 };
 export const raw = {

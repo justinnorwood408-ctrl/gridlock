@@ -68,7 +68,10 @@ export class Lens {
         float off = 0.0; if (eyeC.w > 0.01) { float e = length((g - eyeC.xy) * vec2(asp, 1.0)) * 2.0 / eyeC.z; off = eyeC.w * smoothstep(1.0, 1.55, e);
           if (off > 0.01) { float far = solid, R = off * mix(0.0125, 0.0052, far), n0 = rnd(gl_FragCoord.xy) * 6.2832, N = 1.0; vec3 s0 = c; for (int i = 0; i < BLURS; i++) { float f = sqrt((float(i) + 0.5) / float(BLURS)), a = n0 + float(i) * 2.39996; vec2 p = g + vec2(cos(a) / asp, sin(a)) * R * f; float ok = step(0.98, length((p - eyeC.xy) * vec2(asp, 1.0)) * 2.0 / eyeC.z) * (far > 0.5 ? step(0.99999, texture2D(deep, p).r) : 1.0); s0 += tap(p) * ok; N += ok; } c = s0 / N * (1.0 - 0.3 * off * smoothstep(1.2, 3.2, e)); } }
         // the camera sharpens too much, which leaves thin halos around edges
-        vec3 s = (tap(g + vec2(px.x, 0.0)) + tap(g - vec2(px.x, 0.0)) + tap(g + vec2(0.0, px.y)) + tap(g - vec2(0.0, px.y))) * 0.25; vec3 here = tap(g); if (rawk > 0.0) { vec2 w = px * 2.6; vec3 b = (tap(g + vec2(w.x, w.y)) + tap(g + vec2(-w.x, w.y)) + tap(g + vec2(w.x, -w.y)) + tap(g - w)) * 0.25; c = mix(c, vec3(dot(c, L)) + b - vec3(dot(b, L)), 0.8 * rawk); }       // a camera keeps far less of the colour than of the light
+        vec3 s = (tap(g + vec2(px.x, 0.0)) + tap(g - vec2(px.x, 0.0)) + tap(g + vec2(0.0, px.y)) + tap(g - vec2(0.0, px.y))) * 0.25; vec3 here = tap(g); 
+        #if TAPS > 0
+        if (rawk > 0.0) { vec2 w = px * 2.6; vec3 b = (tap(g + vec2(w.x, w.y)) + tap(g + vec2(-w.x, w.y)) + tap(g + vec2(w.x, -w.y)) + tap(g - w)) * 0.25; c = mix(c, vec3(dot(c, L)) + b - vec3(dot(b, L)), 0.8 * rawk); }       // a camera keeps far less of the colour than of the light
+        #endif
         c = max(vec3(0.0), c + clamp((here - s) * 0.55 * amt * (1.0 - off), -0.12 * (here + 0.05), 0.16 * (here + 0.05)));
         #ifdef AO
           { vec2 o = 1.0 / vec2(textureSize(aot, 0)); float z0 = texture2D(aot, g).g, s0 = 0.0, w0 = 0.0; for (int i = 0; i < 4; i++) { vec2 e = texture2D(aot, g + o * vec2(i < 2 ? -1.0 : 1.0, mod(float(i), 2.0) * 2.0 - 1.0)).rg; float w = 1.0 / (0.03 + abs(e.g - z0) / z0 * 6.0); s0 += e.r * w; w0 += w; } c *= mix(1.0, s0 / w0, solid); }
@@ -85,9 +88,9 @@ export class Lens {
             float rim = smoothstep(0.58, 1.08, r2); vec3 bl = vec3(0.0); for (int i = 0; i < 8; i++) { float a = float(i) * 0.7854; bl += tap(g + vec2(cos(a), sin(a)) * vec2(1.0 / asp, 1.0) * 0.022 * rim); } bl *= 0.125;
             c = mix(c, bl * vec3(1.04, 0.98, 0.95), rim * 0.9); c *= 1.0 - 0.72 * rim * rim; }                     // the rim of the lens: soft, dark, a little warm
         #endif
-        float m = texture2D(meter, vec2(0.5)).r; float one = min(amt, 1.0), eye = pow(0.27 / max(m, 0.012), 0.5 + 0.03 * inn); c *= mix(mix(mix(1.0, clamp(eye, 1.0, 3.2), inn), clamp(eye, 0.72, 1.8 + 2.0 * inn), one), clamp(pow(0.225 / max(m, 0.012), 0.44), 0.5, 1.25 + 0.95 * inn), rawk);
+        float m = texture2D(meter, vec2(0.5)).r; float one = min(amt, 1.0), eye = pow(0.27 / max(m, 0.012), 0.5 + 0.03 * inn); c *= mix(mix(mix(1.0, clamp(eye, 1.0, 3.2), inn), clamp(eye, 0.72, 1.8 + 2.0 * inn), one), clamp(pow(0.255 / max(m, 0.012), 0.58), 0.5, 1.75 + 1.6 * inn), rawk);
         c *= max(0.0, 1.0 - gA.z * mix(amt, 1.0, step(1.0, amt) * 0.6) * smoothstep(0.34, 1.16, r2));                                 // darker towards the edge of the glass
-        c *= (1.0 - 0.5 * rawk * smoothstep(0.42, 1.0, r2)) * (1.0 - rawk * smoothstep(0.86, 0.99, r2));     // raw: you see where the round glass ends
+        c *= (1.0 - 0.38 * rawk * smoothstep(0.42, 1.0, r2)) * (1.0 - rawk * smoothstep(0.86, 0.99, r2));     // raw: you see where the round glass ends
         float l = dot(c, L); c = mix(c, vec3(l), smoothstep(0.7, 2.4, l) * 0.8 * one);           // bright things lose their colour
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
@@ -99,7 +102,7 @@ export class Lens {
           l = dot(c, L); c = mix(vec3(l), c, 0.92); c = clamp((c - 0.018) / 0.968, 0.0, 1.0); c = mix(c, c * c * (3.0 - 2.0 * c), 0.16);   // deeper blacks, less colour
           c *= mix(vec3(0.95, 0.99, 1.035), vec3(1.015, 1.0, 0.975), smoothstep(0.15, 0.8, l));                                         // cool shadows, warm light
         #endif
-        if (rawk > 0.0) { l = dot(c, L); vec3 k = mix(vec3(l), c, 0.78); k = mix(k, k * k * (3.0 - 2.0 * k), 0.6); k = pow(max(k, 0.0), vec3(1.14)); k *= mix(vec3(0.92, 1.0, 0.99), vec3(1.025, 1.0, 0.95), smoothstep(0.08, 0.7, l)); c = mix(c, k * 0.99 + vec3(0.007, 0.011, 0.012), rawk); l = dot(c, L); }
+        if (rawk > 0.0) { l = dot(c, L); vec3 k = mix(vec3(l), c, 0.78); k = mix(k, k * k * (3.0 - 2.0 * k), 0.62); k = pow(max(k, 0.0), vec3(1.05)); k *= mix(vec3(0.92, 1.0, 0.99), vec3(1.025, 1.0, 0.95), smoothstep(0.08, 0.7, l)); c = mix(c, k * 0.99 + vec3(0.007, 0.011, 0.012), rawk); l = dot(c, L); }
         vec2 f = floor(gl_FragCoord.xy); float n1 = rnd(f + seed * 157.0), n2 = rnd(floor(f / 2.0) + seed * 91.0 + 7.0), dark = 1.0 - smoothstep(0.0, 0.75, l);
         c += amt * ((n1 - 0.5) * (0.028 + 0.05 * dark) + vec3(n2 - 0.5, 0.0, 0.5 - n2) * (0.012 + 0.03 * dark) + (rnd(floor(f / 8.0) + floor(seed * 9.0)) - 0.5) * 0.014 * dark);
         c += rawk * dark * ((n1 - 0.5) * 0.034 + (rnd(floor(f / 8.0) + floor(seed * 5.0) * 17.0) - 0.5) * 0.02 + (rnd(floor(f / 16.0) + floor(seed * 5.0) * 31.0) - 0.5) * 0.012);     // raw: noise and the blocks of a file that is too small

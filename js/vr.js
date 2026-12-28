@@ -31,7 +31,7 @@ export class VR {
     try { r.xr.setReferenceSpaceType('local-floor'); await r.xr.setSession(s); } catch { try { this.floor = false; r.xr.setReferenceSpaceType('local'); await r.xr.setSession(s); } catch (e) { s.end().catch(() => {}); return sorry(e); } }
     try { if ([...(s.supportedFrameRates || [])].includes(72)) s.updateTargetFrameRate(72).catch(() => {}); } catch { /* the headset decides */ }
     this.session = s; s.addEventListener('end', () => this._ended()); s.addEventListener('visibilitychange', () => { this.away = s.visibilityState !== 'visible'; game.audio?.suspend(this.away); });
-    this.on = true; this.busy = this.away = false; this.halt = false; this.dolly.visible = true; this.yaw = this.headYaw = this.bodyYaw = game.player.yaw; this.first = game.player.yaw; this.hlWas = null; this.lean.set(0, 0, 0); this.run = this.crouch = false; this.sink = 0; this.measure(); this._wire(); for (const g of game.weapon.inv) g.vr = null; for (const i of [0, 1]) this.arms.gun(game.weapon.inv[i].id); this.signs.start(); game.weapon.root.visible = false; return true;
+    this.on = true; this.busy = this.away = false; this.halt = false; this.dolly.visible = true; this.yaw = this.headYaw = this.bodyYaw = game.player.yaw; this.first = game.player.yaw; this.hlWas = null; this.lean.set(0, 0, 0); this.run = this.crouch = false; this.sink = 0; this.measure(); this._wire(); for (const g of game.weapon.inv) g.vr = null; for (const i of [0, 1]) this.arms.gun(game.weapon.inv[i].id); this.signs.start(); game.weapon.root.visible = false; game.weapon.fill.intensity = 0; return true;
   }
   stop() { this.session?.end().catch(() => {}); }
   _ended() {
