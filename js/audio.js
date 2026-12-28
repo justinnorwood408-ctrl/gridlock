@@ -55,6 +55,12 @@ export const RECIPES = {
   // timed runs: the lights counting down, and a small bell for every ring
   beep: [1, 0.2, () => t => Math.sin(TAU * 620 * t) * Math.min(1, t / 0.004) * Math.min(1, Math.max(0, (0.17 - t) / 0.05)) * 0.5],
   chime: [1, 1.2, () => t => (Math.sin(TAU * 660 * t) * Math.exp(-t / 0.32) + 0.45 * Math.sin(TAU * 1321 * t) * Math.exp(-t / 0.2) + 0.22 * Math.sin(TAU * 1984 * t) * Math.exp(-t / 0.11) + 0.12 * Math.sin(TAU * 3563 * t) * Math.exp(-t / 0.045)) * Math.min(1, t / 0.003) * 0.42],
+  // the story: one key of an old piano and a low string, tuned to A; the notes are made by playing them faster or slower
+  key: [1, 5, () => { const H = [[1, 1, 2.1], [2.001, 0.5, 1.5], [3.004, 0.26, 1.0], [4.01, 0.16, 0.7], [5.02, 0.08, 0.5], [6.04, 0.05, 0.35]]; return t => { let s = 0; for (const [k, a, d] of H) s += (Math.sin(TAU * 220 * k * t) + 0.5 * Math.sin(TAU * 220.6 * k * t)) * a * Math.exp(-t / d); return Math.tanh(s * 0.5) * Math.min(1, t / 0.006) * 0.6; }; }],
+  low: [1, 9, sr => { const l = lowpass(sr, 420), l2 = lowpass(sr, 700), saw = (f, t) => ((f * t) % 1) * 2 - 1; return t => { const e = Math.min(1, t / 2.6) * Math.min(1, (9 - t) / 3.4); return l2(l(saw(220, t) + saw(220.7, t) + saw(219.1, t) + saw(330.3, t) * 0.6 + saw(109.9, t) * 0.8)) * e * e * 0.42; }; }],
+  radioOn: [1, 0.22, sr => { const b = bandpass(sr, 1700, 1.1); return t => Math.tanh(b(nz()) * 3) * (hit(t, 0, 0.012) + 0.4 * Math.min(1, t / 0.03) * Math.max(0, 1 - t / 0.2)) * 0.7; }],
+  radioOff: [1, 0.34, sr => { const b = bandpass(sr, 2100, 0.9); return t => Math.tanh(b(nz()) * 3.2) * (t < 0.2 ? 0.55 : 0.55 * Math.exp(-(t - 0.2) / 0.016)) * 0.8; }],
+  radio: [2, 4.6, sr => { const b = bandpass(sr, 1500, 0.7), h = highpass(sr, 700); let g = 0, a = 0.3, w = 0.3; return t => { if (Math.random() < 0.0004) g = rand(0.5, 1); g *= 0.9994; if (Math.random() < 0.0006) w = rand(0.1, 0.9); a += (w - a) * 0.0009; const mum = Math.sin(TAU * (128 + 22 * Math.sin(TAU * 0.7 * t)) * t + 2.2 * Math.sin(TAU * 3.7 * t)); return h(b(nz() * (0.26 + 0.5 * g) + Math.tanh(mum * 3) * a * 0.3)) * 0.8 * Math.min(1, t / 0.05) * Math.min(1, (4.6 - t) / 0.1); }; }],
   zap: [2, 0.36, sr => { let ph = 0; const b = bandpass(sr, 1900, 1.2); return t => { ph += TAU * (900 * Math.exp(-t / 0.06) + 70) / sr; return Math.tanh(Math.sin(ph) * 2) * Math.exp(-t / 0.09) * 0.45 + b(nz()) * Math.exp(-t / 0.04) * 0.7; }; }],
 };
 
@@ -152,6 +158,10 @@ export class GameAudio {
   fall(p) { this.play('fall', { gain: 0.6, pos: p, ref: 5, gap: 0.05 }); }
   hitmark(crit) { this.play(crit ? 'crit' : 'tick', { gain: 0.4, wet: 0, gap: 0.02 }); }
   ui(n) { this.play(n, { gain: 0.35, wet: 0.02 }); }
+  /** Somebody on the radio for so many seconds: the click, the hiss with a mumble in it, the squelch at the end. */
+  radio(secs = 3) { this.play('radioOn', { gain: 0.3, wet: 0.02, pure: true }); const s = this.play('radio', { gain: 0.17, wet: 0.02, delay: 0.08, pure: true }); if (s) { const t = this.ctx.currentTime + Math.min(secs, 4.4); s.stop(t); this.play('radioOff', { gain: 0.22, wet: 0.02, delay: Math.min(secs, 4.4), pure: true }); } }
+  /** Music for a scene: [seconds, 'key' or 'low', half tones from A, how loud], all handed over at once so it keeps time by itself. */
+  score(list) { return list.map(([t, n, st, g]) => this.play(n, { gain: g * (n === 'low' ? 0.5 : 0.42), rate: Math.pow(2, st / 12), delay: t, wet: n === 'low' ? 0.5 : 0.7, pure: true })).filter(Boolean); }
   /** A steady hum for the physics gun; pass 0 to stop. */
   hum(level, pitch = 1) {
     const c = this.ctx; if (!c) return;

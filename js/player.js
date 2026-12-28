@@ -4,6 +4,7 @@ import { RAPIER, GROUP } from './physics.js';
 import { input } from './input.js';
 import { map } from './world.js';
 import { BodyCam } from './bodycam.js';
+import { raw, FEET } from './raw.js';
 
 const R = 0.35, STAND = 1.8, CROUCH = 1.15, EYE_STAND = 1.66, EYE_CROUCH = 1.0;
 const SPEED = { walk: 4.7, sprint: 7.3, crouch: 2.5, noclip: 11, noclipFast: 26 }, GRAVITY = 17, JUMP = 6.5;
@@ -91,7 +92,7 @@ export class Player {
 
     const w = game.weapon, moving = ax.x !== 0 || ax.z !== 0;
     this.sprinting = (input.held('ShiftLeft') || input.held('ShiftRight') || input.sprint) && ax.z > 0.3 && !this.crouching && !(w && w.blocksSprint);
-    let speed = (this.crouching ? SPEED.crouch : this.sprinting ? SPEED.sprint + (game.moves?.flow || 0) : SPEED.walk) * (game.weapon?.tool === 0 && game.weapon.gun.slow || 1);
+    const heavy = raw.feet, V = heavy ? FEET : SPEED; let speed = (this.crouching ? V.crouch : this.sprinting ? V.sprint + (game.moves?.flow || 0) : V.walk) * (game.weapon?.tool === 0 && game.weapon.gun.slow || 1);
     if (w) speed *= lerp(1, 0.62, w.ads);
     if (ax.z < 0) speed *= 0.86; speed *= 1 - 0.3 * Math.abs(this.lean);
     const wx = (ax.x * cos + ax.z * -sin) * speed, wz = (-ax.x * sin + ax.z * -cos) * speed;
@@ -106,7 +107,7 @@ export class Player {
         const ns = Math.max(0, s + (slope * 22 - 5.2) * dt); this.vel.x *= ns / (s || 1); this.vel.z *= ns / (s || 1);
         this.vel.x += wx * 0.25 * dt; this.vel.z += wz * 0.25 * dt;
         if (ns < 3.2 || (!this.crouching)) this.sliding = false;
-      } else {
+      } else if (heavy) raw.walk(this, wx, wz, dt); else {
         // quick, crisp ground control
         const dx = wx - this.vel.x, dz = wz - this.vel.z, d = Math.hypot(dx, dz), a = (moving ? 62 : 48) * dt;
         if (d <= a) { this.vel.x = wx; this.vel.z = wz; } else { this.vel.x += dx / d * a; this.vel.z += dz / d * a; }
@@ -207,7 +208,7 @@ export class Player {
 
   damage(n, from, kind = 'bullet') {
     this.shotAt = game.time;     // being hit, even when it does nothing, makes the next reload a hurried one
-    if (this.dead || game.takedown?.on || game.opts.god || this.noclip || game.time - this.bornT < 1.5) return;
+    if (this.dead || game.takedown?.on || game.opts.god || this.noclip || game.time - this.bornT < 1.5) return; if (kind === 'bullet') n *= raw.pain;
     if (this.armor > 0 && kind !== 'fire' && kind !== 'fall') { const eat = Math.min(this.armor * 2, n * (this.helmet ? 0.6 : 0.45)); this.armor = Math.max(0, this.armor - eat * 0.5); if (this.armor < 1) { this.armor = 0; this.helmet = false; } n -= eat; } this.health -= n;   // a moment of peace after starting again
     this.hurtT = game.time; game.stress?.add(kind === 'fall' ? 0.08 : clamp(0.12 + n / 45, 0.12, 0.6));
     if (from) { _a.copy(from).sub(this.pos); const a = Math.atan2(-_a.x, -_a.z) - this.yaw; this.punch.z.kick(Math.sin(a) * 0.35); game.ui?.hurt(a, n); }

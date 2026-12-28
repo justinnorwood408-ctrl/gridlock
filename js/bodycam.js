@@ -1,6 +1,7 @@
 // How a camera strapped to somebody's chest moves: it trails the hands, drops with every footstep, breathes, leans into turns and is knocked about by the gun.
 import { THREE, game, settings, clamp, lerp, damp, DEG, Spring, wrapAngle, rand } from './core.js';
 import { input } from './input.js';
+import { raw } from './raw.js';
 
 const _e = new THREE.Euler(), hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 /** Smooth wandering between -1 and 1. */
@@ -21,15 +22,15 @@ export class BodyCam {
 
   /** Turn the player's aim into where the camera is and looks. `aim` receives the direction of the gun. */
   update(p, cam, dt, aim, still) {
-    const w = game.weapon, S = this.s, ads = still ? 0 : w?.ads || 0, T = still ? 0 : w?.through || 0, held = still ? 0 : w?.hold || 0, m = settings.move * settings.cam, calm = still ? 0.45 : 1; this.t += dt; const t = this.t;
+    const w = game.weapon, S = this.s, ads = still ? 0 : w?.ads || 0, T = still ? 0 : w?.through || 0, held = still ? 0 : w?.hold || 0, Q = still ? 0 : raw.k, m = settings.move * settings.cam * (1 + 0.22 * Q), calm = still ? 0.45 : 1; this.t += dt; const t = this.t;
     // the hands lead and the chest follows
     if (!this.last) this.last = [p.yaw, p.pitch]; const da = wrapAngle(p.yaw - this.last[0]), dp = p.pitch - this.last[1]; this.last[0] = p.yaw; this.last[1] = p.pitch; this.ox += da; this.oy += dp;
-    const k = lerp(78, 150, ads), c = lerp(14.2, 21, ads), n = Math.max(1, Math.ceil(dt / 0.006)), h = dt / n; for (let i = 0; i < n; i++) { this.vx += (this.ox * k - this.vx * c) * h; this.vy += (this.oy * k * 1.25 - this.vy * c * 1.1) * h; this.ox -= this.vx * h; this.oy -= this.vy * h; }
-    const free = Math.min(1, m) * (1 - T), lx = lerp(9.5, 4.2, ads) * DEG * free, ly = lerp(6.5, 3, ads) * DEG * free, cx = clamp(this.ox, -lx, lx), cy = clamp(this.oy, -ly, ly); if (cx !== this.ox) { this.vx = damp(this.vx, da / Math.max(dt, 1e-3), 20, dt); this.ox = cx; } if (cy !== this.oy) { this.vy = damp(this.vy, dp / Math.max(dt, 1e-3), 20, dt); this.oy = cy; }
+    const k = lerp(78 - 34 * Q, 150 - 40 * Q, ads), c = lerp(14.2 - 3.4 * Q, 21 - 3 * Q, ads), n = Math.max(1, Math.ceil(dt / 0.006)), h = dt / n; for (let i = 0; i < n; i++) { this.vx += (this.ox * k - this.vx * c) * h; this.vy += (this.oy * k * 1.25 - this.vy * c * 1.1) * h; this.ox -= this.vx * h; this.oy -= this.vy * h; }
+    const free = Math.min(1, m) * (1 - T), lx = lerp(9.5 + 5 * Q, 4.2 + 1.6 * Q, ads) * DEG * free, ly = lerp(6.5 + 2.5 * Q, 3 + 0.8 * Q, ads) * DEG * free, cx = clamp(this.ox, -lx, lx), cy = clamp(this.oy, -ly, ly); if (cx !== this.ox) { this.vx = damp(this.vx, da / Math.max(dt, 1e-3), 20, dt); this.ox = cx; } if (cy !== this.oy) { this.vy = damp(this.vy, dp / Math.max(dt, 1e-3), 20, dt); this.oy = cy; }
 
     // walking: a soft figure of eight, and a knock through the body as each foot lands
     const cs = Math.cos(p.yaw), sn = Math.sin(p.yaw), sp = p.noclip ? 0 : Math.hypot(p.vel.x, p.vel.z), run = clamp((sp - 3.5) / 3.8, 0, 1), on = p.bobA * lerp(1, 0.55, ads) * (p.crouching ? 0.7 : 1), b = p.bobT, foot = Math.floor(b / Math.PI + 0.5);
-    if (this.foot !== null && foot !== this.foot && on > 0.15 && p.grounded && !p.sliding) { const f = on * rand(0.75, 1.25); this.side = foot % 2 ? 1 : -1; S.y.kick(-lerp(0.17, 0.52, run) * f); S.p.kick(-lerp(0.055, 0.2, run) * f); S.r.kick(this.side * lerp(0.09, 0.3, run) * f); S.w.kick(rand(-0.06, 0.06) * f * (1 + run)); if (run > 0.4) game.audio?.play('rustle', { gain: 0.09 * run, wet: 0.02, rate: rand(1.1, 1.5) }); } this.foot = foot;
+    if (this.foot !== null && foot !== this.foot && on > 0.15 && p.grounded && !p.sliding) { const f = on * rand(0.75, 1.25); this.side = foot % 2 ? 1 : -1; S.y.kick(-lerp(0.17, 0.52, run) * f); S.p.kick(-lerp(0.055, 0.2, run) * f); S.r.kick(this.side * lerp(0.09, 0.3, run) * f); S.w.kick(rand(-0.06, 0.06) * f * (1 + run)); if (run > 0.4 || Q > 0.5) game.audio?.play('rustle', { gain: 0.09 * run + 0.045 * Q, wet: 0.02, rate: rand(1.1, 1.5) }); } this.foot = foot;
     const gx = Math.sin(b) * lerp(0.017, 0.034, run) * on, gy = Math.cos(b * 2) * lerp(0.011, 0.024, run) * on, gr = Math.sin(b + 0.35) * lerp(0.8, 2.1, run) * DEG * on, gw = Math.cos(b + 0.2) * lerp(0.45, 1.5, run) * DEG * on, gp = Math.cos(b * 2 + 0.7) * lerp(0.25, 0.75, run) * DEG * on;
 
     // your chest goes up and down with the breaths you hear
@@ -43,7 +44,7 @@ export class BodyCam {
     const live = (1 + run * on * 0.8 + ex * 0.5) * quiet * (input.touch ? 1 - 0.45 * T : 1), wx = wander(t * 0.62, 1), wy = wander(t * 0.55, 2), wz = wander(t * 0.4, 3), jx = drift(t * 9.5, 4) * 0.045, jy = drift(t * 10.7, 5) * 0.045;
     const pitch = p.pitch - this.oy + m * (gp + S.p.x * 0.5 + S.kp.x + br * 0.16 * DEG * ba + (wy * 0.42 + jy) * DEG * live * calm - fwd * 0.0052), yaw = p.yaw - this.ox + m * (gw + S.w.x + S.kw.x + (wx * 0.5 + jx) * DEG * live * calm), roll = p.roll + p.leanRoll + m * (gr + S.r.x * 0.4 + S.kr.x * 0.55 + wz * 0.65 * DEG * live * calm + this.roll) + 0.006;
     cam.rotation.set(pitch, yaw, roll, 'YXZ');
-    const X = m * (gx + S.x.x * 0.2 + wx * 0.004), Y = m * (gy + S.y.x * 0.55 + br * 0.0035 * ba), Z = m * (S.z.x * 0.35 - fwd * 0.004); cam.position.set(p.view.x + cs * X + sn * Z, p.view.y + Y - (still ? 0 : 0.1) * clamp(p.eye - 0.6, 0, 1), p.view.z - sn * X + cs * Z);
+    const X = m * (gx + S.x.x * 0.2 + wx * 0.004), Y = m * (gy + S.y.x * 0.55 + br * 0.0035 * ba), Z = m * (S.z.x * 0.35 - fwd * 0.004); cam.position.set(p.view.x + cs * X + sn * Z, p.view.y + Y - (still ? 0 : 0.1 + 0.05 * Q) * clamp(p.eye - 0.6, 0, 1), p.view.z - sn * X + cs * Z);
     // hands are never perfectly still either
     const hold = (p.crouching ? 0.6 : 1) * lerp(1, 0.55, ads) * Math.min(1.2, m) * (1 - 0.5 * T); aim.setFromEuler(_e.set(p.pitch + (br * 0.1 * ba + wander(t * 0.9, 6) * 0.3 * live) * DEG * hold, p.yaw + wander(t * 0.8, 7) * 0.34 * live * DEG * hold, roll * 0.6 + p.leanRoll * 0.4, 'YXZ'));
   }

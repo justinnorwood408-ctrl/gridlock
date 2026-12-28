@@ -10,6 +10,7 @@ import { Toss } from './toss.js';
 import { Phone } from './phone.js';
 import { Rack, T as RT, LIFT } from './rack.js';
 import { Muzzle, KIND } from './muzzle.js';
+import { raw } from './raw.js';
 
 /** How far the gun tips over during a reload: turn (radians), about which point, and how far it moves. */
 export const TIP = { r: [0, 0, -0.75], at: [0.1, -0.12, -0.32], p: [-0.06, 0.07, 0] };
@@ -241,7 +242,7 @@ export class Weapon {
     if (this.gun.rocket) { this.play('idle', { fade: 0.12, speed: this.gun.reload * R.speed, state: 'reload_rocket' }); return; }
     const n = this.ammo ? 'reload' : 'reload_empty'; this.play(n, { fade: 0.12, speed: this.gun.reload * R.speed });
   }
-  inspect() { if (this.tool === 0 && !this.busy && this.ads < 0.1) this.play('inspect', { fade: 0.18 }); else if (this.state === 'inspect') this.idle(0.25); }
+  inspect() { if (this.tool === 0 && !this.busy && this.ads < 0.1) { this.play('inspect', { fade: 0.18 }); raw.look(this); } else if (this.state === 'inspect') this.idle(0.25); }
   toggleMode() { if (this.tool !== 0 || !this.gun.auto || this.gun.pellets || (this.busy && this.state !== 'inspect')) return; this.auto = !this.auto; this.play(this.auto ? 'semi_off' : 'semi_on', { fade: 0.1, speed: 1.35 }); this.semiHeld = true; game.ui?.mode(this.auto); }
   melee() { if (game.takedown?.tryStart() || game.moves?.tryKick()) return; if (this.state === 'melee' || this.state === 'throw' || this.state === 'holster' || game.player.dead) return; game.tools?.drop(); this.play('melee_hit_0' + (1 + ((this.meleeN = ((this.meleeN ?? -1) + 1)) % 3)), { fade: 0.06, state: 'melee', speed: 1.15 }); game.mine?.work(0.6, 0.45); game.player.punch.y.kick(rand(-0.6, 0.6)); }
   _meleeHit() {
@@ -262,16 +263,16 @@ export class Weapon {
   shoot() {
     const p = game.player, now = game.time; if (!game.opts.bottomless) this.ammo--; this.shots++; this.lastShot = now;
     this.play('fire', { fade: 0.02 }); const G = this.gun, ads = this.ads, k = this.k, R = this.rec, kk = G.kick * (G.bipod && p.crouching ? 0.5 : 1), gk = Math.pow(kk, 0.55);
-    const F = FEEL[KIND[this.id]] || FEEL.rifle, twist = rand(-1, 1); k.z.kick(lerp(0.62, 0.36, ads) * gk * F[0]); k.rx.kick(lerp(0.62 * F[1], (G.slot ? 0.4 : 0.12) * F[2], ads) * rand(0.85, 1.15) * gk); this.slideX = 1; if (G.bolt) this.bolt = 0.001; k.ry.kick((twist * 0.3 + rand(-0.15, 0.15)) * F[3] * 0.6 * lerp(1, 0.2, ads)); k.rz.kick(-twist * 0.8 * F[3] * lerp(1, 0.3, ads)); k.y.kick(lerp(0.05, 0.012, ads) * F[3]);
+    const F = FEEL[KIND[this.id]] || FEEL.rifle, twist = rand(-1, 1); k.z.kick(lerp(0.62, 0.36, ads) * gk * F[0] * (1 + 0.3 * raw.k)); k.rx.kick(lerp(0.62 * F[1], (G.slot ? 0.4 : 0.12) * F[2], ads) * rand(0.85, 1.15) * gk); this.slideX = 1; if (G.bolt) this.bolt = 0.001; k.ry.kick((twist * 0.3 + rand(-0.15, 0.15)) * F[3] * 0.6 * lerp(1, 0.2, ads)); k.rz.kick(-twist * 0.8 * F[3] * lerp(1, 0.3, ads)); k.y.kick(lerp(0.05, 0.012, ads) * F[3]);
     // view recoil: climbs, drifts right then left, settles again when you let go
-    const n = this.heat; R.tp += (0.0062 + 0.0022 * Math.min(1, n / 6)) * kk * rand(0.85, 1.15) * lerp(1, 0.8, ads) * (p.crouching ? 0.8 : 1); R.ty += (Math.sin(this.shots * F[5]) * 0.0026 + rand(-0.0014, 0.0014)) * G.drift * lerp(1, 0.8, ads); p.punch.z.kick(rand(-0.14, 0.14) * (0.7 + 0.3 * gk)); p.punch.x.kick(1.15 * F[4] * gk * lerp(1, 0.6, ads)); if (kk > 3 && !game.xr?.on) game.lens?.jolt(0.1 * gk);
+    const n = this.heat; R.tp += (0.0062 + 0.0022 * Math.min(1, n / 6)) * kk * rand(0.85, 1.15) * lerp(1, 0.8, ads) * (p.crouching ? 0.8 : 1); R.ty += (Math.sin(this.shots * F[5]) * 0.0026 + rand(-0.0014, 0.0014)) * G.drift * lerp(1, 0.8, ads); p.punch.z.kick(rand(-0.14, 0.14) * (0.7 + 0.3 * gk)); p.punch.x.kick(1.15 * F[4] * gk * lerp(1, 0.6, ads) * (1 + 0.55 * raw.k)); if (kk > 3 && !game.xr?.on) game.lens?.jolt(0.1 * gk);
     const spread = this.spread(), muzzle = this.muzzleWorld(v3()); let dir, marked = 0, killed = false, crit1 = false, soft = 1; this.heat = Math.min(14, this.heat + 1);
     if (G.rocket) { const a = Math.random() * 6.283, s = Math.sqrt(Math.random()) * Math.tan(spread); game.heavy.fire(_o.copy(game.xr?.aim?.o || game.camera.position), _d.set(Math.cos(a) * s, Math.sin(a) * s, -1).normalize().applyQuaternion(game.xr?.aim?.q || p.aimQ).clone()); dir = _d.clone(); }
     else for (let i = 0; i < (G.pellets || 1); i++) {
     const a = Math.random() * 6.283, s = Math.sqrt(Math.random()) * Math.tan(spread); _d.set(Math.cos(a) * s, Math.sin(a) * s, -1).normalize().applyQuaternion(game.xr?.aim?.q || p.aimQ); _o.copy(game.xr?.aim?.o || game.camera.position);   // in VR: from the gun in your hand
     dir = _d.clone(); const hit = this._trace(_o, dir, 400, p), end = hit ? hit.point : _o.clone().addScaledVector(dir, 200); if (i < 2) game.npcs?.whizz(_o, dir, hit ? hit.t : 200, hit?.npc);
     if (hit) {
-      if (hit.npc) { const crit = hit.part === 'head', was = hit.npc.dead, O = { dir, point: hit.point, part: hit.part, bone: hit.bone, force: G.pow, kind: 'bullet', by: p, gun: G.name, cal: calibre(this.id), win: G.win }, n = G.dmg * (crit ? G.head : hit.part === 'limb' ? 0.74 : 1) * (G.pellets ? clamp(1.3 - _o.distanceTo(hit.point) / 34, 0.35, 1.2) : 1); hit.npc.hurt(n, O); if (!O.stopped) { game.fx.hitFord(hit.point, dir, crit || G.dmg > 60); soft = 0; } if (!was) { marked = 1; killed ||= hit.npc.dead; crit1 ||= crit && !O.stopped; } }
+      if (hit.npc) { const crit = hit.part === 'head', was = hit.npc.dead, O = { dir, point: hit.point, part: hit.part, bone: hit.bone, force: G.pow, kind: 'bullet', by: p, gun: G.name, cal: calibre(this.id), win: G.win }, n = G.dmg * raw.bite * (crit ? G.head : hit.part === 'limb' ? 0.74 : 1) * (G.pellets ? clamp(1.3 - _o.distanceTo(hit.point) / 34, 0.35, 1.2) : 1); hit.npc.hurt(n, O); if (!O.stopped) { game.fx.hitFord(hit.point, dir, crit || G.dmg > 60); soft = 0; } if (!was) { marked = 1; killed ||= hit.npc.dead; crit1 ||= crit && !O.stopped; } }
       else { game.fx.impact(hit.point, hit.normal, hit.owner, hit.owner?.metal); this._push(hit, dir, G.pow); }
     }
     if (this.shots % 2 === 0 || !this.auto || G.pellets) game.fx.tracer(muzzle, end);
@@ -316,7 +317,7 @@ export class Weapon {
     const p = game.player, cam = game.camera, vc = game.viewCamera; this.soft = false; this.phone.tick(rdt); this._animate(dt);
     const gun = this.tool === 0, canAds = gun && input.aim && !p.dead && !this.state.startsWith('reload') && this.state !== 'holster' && this.state !== 'raise' && !(this.state === 'draw_first' && this.t < 1.1) && this.state !== 'melee' && this.state !== 'throw' && !p.busy && !(this.bolt > 0.12);
     if (canAds && (this.state === 'inspect' || this.state.startsWith('semi'))) this.idle(0.15);
-    this._cycle(dt); this._oldMag(); this.ads = clamp(this.ads + (canAds ? dt / ((this.gun.scope ? 0.26 : 0.19) * (this.gun.adsK || 1)) : -dt / 0.16), 0, 1); const a = THREE.MathUtils.smootherstep(this.ads, 0, 1);
+    this._cycle(dt); this._oldMag(); this.ads = clamp(this.ads + (canAds ? dt / ((this.gun.scope ? 0.26 : 0.19) * (this.gun.adsK || 1) * (1 + 0.4 * raw.k)) : -dt / 0.16), 0, 1); const a = THREE.MathUtils.smootherstep(this.ads, 0, 1);
     if (input.fire && gun && this.state === 'inspect') this.idle(0.1);
     this.sprint = damp(this.sprint, p.sprinting && !this.busy && this.ads < 0.1 && game.time - this.lastShot > 0.25 ? 1 : 0, 11, dt); this.lower = damp(this.lower, p.busy || p.dead ? 1 : 0, game.moves?.hands ? 24 : 12, dt);
     // trigger
@@ -353,9 +354,9 @@ export class Weapon {
     // the body camera trails the gun: turn the gun to where it really points, allowing for its own lens
     if (cam2) { _q.copy(base).invert().multiply(p.aimQ); base.multiply(_e2.identity().slerp(_q, Math.tan(vc.fov * DEG / 2) / Math.tan(cam.fov * DEG / 2))); }
     this.root.position.copy(cam.position); cam.quaternion.multiply(this.camQ); this.root.quaternion.copy(base); if (calmed) this.root.quaternion.slerp(cam.quaternion, calmed); cam.updateMatrixWorld();
-    const wide = 2 * Math.atan(Math.tan(settings.fov * DEG / 2) / (16 / 9)), zoom = 2 * Math.atan(Math.tan(settings.fov * (this.tool === 0 && this.gun.scope ? 0.8 : 0.76) * DEG / 2) / (16 / 9)), run = p.sprinting ? 1 : 0; this.fovRun = damp(this.fovRun || 0, run, 7, rdt); const lens = f => 2 * Math.atan(Math.tan(f / 2) * glass);
+    const wide = 2 * Math.atan(Math.tan(Math.min(118, settings.fov + 7 * raw.k) * DEG / 2) / (16 / 9)), zoom = 2 * Math.atan(Math.tan(settings.fov * (this.tool === 0 && this.gun.scope ? 0.8 : 0.76) * DEG / 2) / (16 / 9)), run = p.sprinting ? 1 : 0; this.fovRun = damp(this.fovRun || 0, run, 7, rdt); const lens = f => 2 * Math.atan(Math.tan(f / 2) * glass);
     const flat = lerp(wide, zoom, a) * (1 + this.fovRun * (cam2 ? 0 : 0.05) * (1 - a)), fov = lens(flat) / DEG; if (Math.abs(cam.fov - fov) > 0.001) { cam.fov = fov; cam.updateProjectionMatrix(); } this.lookScale = Math.tan(flat / 2) / Math.tan(wide / 2) * lerp(1, Math.pow(this.power, -0.78), this.through); this._steady(rdt);
-    vc.position.copy(cam.position); vc.quaternion.copy(cam.quaternion); vc.fov = lens(lerp(50, 41, a) * DEG) / DEG; vc.updateProjectionMatrix(); vc.updateMatrixWorld(); if (this.phone.k > 0 || this.phone.want) this.phone.page();
+    vc.position.copy(cam.position); vc.quaternion.copy(cam.quaternion); vc.fov = lens(lerp(50 + 7 * raw.k, 41, a) * DEG) / DEG; vc.updateProjectionMatrix(); vc.updateMatrixWorld(); if (this.phone.k > 0 || this.phone.want) this.phone.page();
     this.root.visible = (!p.dead || lw < 0.98) && !(this.scoped && !this.view.ocular); this.root.updateMatrixWorld(true);
     // a scope is held with its eyepiece a little way from your eye, as a real one is, so you see the scope round its glass
     const O = this.tool === 0 && this.view.ocular; if (O && a > 0.01) { this.view.h.localToWorld(_w.copy(O.p)).applyMatrix4(vc.matrixWorldInverse); const want = O.r / (lensSize(vc.aspect) * Math.tan(vc.fov * DEG / 2)), fix = (-_w.z - want) * THREE.MathUtils.smoothstep(a, 0.3, 1); if (Math.abs(fix) > 1e-4) { this.root.position.addScaledVector(_w.set(0, 0, 1).applyQuaternion(cam.quaternion), fix); this.root.updateMatrixWorld(true); } }
@@ -377,14 +378,18 @@ export class Weapon {
   }
   /** The red laser's line and dot, and the torch's beam, both out in the world. */
   _beam(rdt) {
-    const G = this.gun, p = game.player, on = this.tool === 0 && !p.dead && this.root.visible && this.lower < 0.5 && !game.xr?.aim, las = on && G.laser, tor = on && G.torch;
+    const G = this.gun, p = game.player, on = this.tool === 0 && !p.dead && this.root.visible && this.lower < 0.5 && !game.xr?.aim, las = on && G.laser, tor = on && !!G.torch !== !!this.lamp && !this.lampWait;
     if (las && !this.laser) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3)); const line = new THREE.Line(g, new THREE.LineBasicMaterial({ color: '#ff2414', transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); line.frustumCulled = false;
       const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), r = x.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.2, 'rgba(255,60,40,1)'); r.addColorStop(1, 'rgba(255,0,0,0)'); x.fillStyle = r; x.fillRect(0, 0, 32, 32);
       const dot = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color: '#ff3020', transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, toneMapped: false, sizeAttenuation: false })); dot.scale.setScalar(0.016); this.laser = { line, dot }; this.scene.add(line, dot); }
     if (this.laser) { const { line, dot } = this.laser; line.visible = dot.visible = !!las; if (las) { const o = _o.copy(game.camera.position), d = _d.set(0, 0, -1).applyQuaternion(p.aimQ), h = this._trace(o, d, 300), end = h ? h.point : _w.copy(o).addScaledVector(d, 300); dot.position.copy(end).addScaledVector(d, -0.02); dot.material.opacity = 0.75 + Math.random() * 0.25;
       const m = this.muzzleWorld(_v), P = line.geometry.attributes.position; P.setXYZ(0, m.x, m.y, m.z); P.setXYZ(1, end.x, end.y, end.z); P.needsUpdate = true; line.material.opacity = 0.18 * (1 - this.ads * 0.7); } }
     if (tor && !this.torch) { const L = this.torch = new THREE.SpotLight('#fff3dc', 0, 48, 0.34, 0.55, 1.4); this.scene.add(L, L.target); }
-    if (this.torch) { const L = this.torch; L.intensity = damp(L.intensity, tor ? 60 : 0, 18, rdt); if (L.intensity > 0.05) { const d = _d.set(0, 0, -1).applyQuaternion(p.aimQ); L.position.copy(game.camera.position).addScaledVector(_v.set(0.12, -0.12, 0).applyQuaternion(p.aimQ), 1); L.target.position.copy(game.camera.position).addScaledVector(d, 12); L.target.updateMatrixWorld(); } }
+    if (this.torch) { const L = this.torch; L.intensity = damp(L.intensity, tor ? 60 + 25 * raw.k : 0, 18, rdt); if (L.intensity > 0.05) { const d = _d.set(0, 0, -1).applyQuaternion(p.aimQ); L.position.copy(game.camera.position).addScaledVector(_v.set(0.12, -0.12, 0).applyQuaternion(p.aimQ), 1); L.target.position.copy(game.camera.position).addScaledVector(d, 12); L.target.updateMatrixWorld(); } }
+  }
+  /** The light on the gun, on or off. The first time its shaders are made ready beforehand, so nothing stops for it. */
+  async light() {
+    if (this.tool !== 0 || this.lampWait) return; game.audio?.play('click', { gain: 0.5, rate: 1.5 }); if (!this.torch) { const L = this.torch = new THREE.SpotLight('#fff3dc', 0, 48, 0.34, 0.55, 1.4); this.scene.add(L, L.target); this.lampWait = true; const busy = game.ready?.(); if (busy) { L.visible = false; await Promise.race([busy, new Promise(r => setTimeout(r, 4000))]); L.visible = true; } this.lampWait = false; } this.lamp = !this.lamp;
   }
   /** 0 held normally, 1 lying on its side for a new magazine. Quick over, a hold, quick back. */
   _side(dt) {

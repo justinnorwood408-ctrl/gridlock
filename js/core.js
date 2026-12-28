@@ -35,7 +35,7 @@ export class Spring {
 /** 1 while drawing onto the body camera's chip, which wants raw light instead of finished screen colours. */
 export const rawLight = { value: 0 };
 export const settings = Object.assign(
-  { sens: 1, fov: 90, volume: 0.7, quality: 'auto', theme: 'lab', map: 'grid', gore: true, gory: 1, music: 0.8, touchLook: 1, touchSize: 1, touchAim: 0.6, buzz: true, invertY: false, toggleAds: false, bodycam: true, move: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.3 : 1, cam: 1, aimer: 'cross', aimCol: '#ffffff', aimSize: 1, swear: true, phone: 'iphonex', stress: true },
+  { sens: 1, fov: 90, volume: 0.7, quality: 'auto', theme: 'lab', map: 'grid', gore: true, gory: 1, music: 0.8, touchLook: 1, touchSize: 1, touchAim: 0.6, buzz: true, invertY: false, toggleAds: false, bodycam: true, move: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.3 : 1, cam: 1, aimer: 'cross', aimCol: '#ffffff', aimSize: 1, swear: true, phone: 'iphonex', stress: true, raw: true },
   (() => { try { const s = JSON.parse(localStorage.getItem('gridlock.settings') || '{}'); if (s.gore === false) { s.gory = 0; } delete s.gore; return s; } catch { return {}; } })());
 export const saveSettings = () => { try { localStorage.setItem('gridlock.settings', JSON.stringify(settings)); } catch { /* private mode: fine */ } };
 

@@ -30,10 +30,13 @@
   <div id="banner"><b></b><span></span></div>
   <div id="count"></div>
   <div id="run" hidden><b id="runt">0:00.00</b><span id="runn"></span><em id="rung"></em></div>
+  <div id="goal" hidden><small>Goal</small><b id="goalt"></b></div>
+  <div class="goalat" hidden aria-hidden="true"><i></i><b></b></div><div class="goalat" hidden aria-hidden="true"><i></i><b></b></div>
   <div id="ringat" hidden aria-hidden="true"><i></i><b id="ringd"></b></div>
   <div id="tape" aria-hidden="true"><p><i></i>REC <b id="tapet">00:00:00</b></p><p id="taped"></p><p>GRIDLOCK CAM 04</p></div>
   <div id="zoom" aria-hidden="true"><b id="zoomx"></b><i></i></div>
   <div id="fpv" hidden aria-hidden="true"><canvas id="fpvnoise" width="160" height="90"></canvas><i id="fpvline"></i><i id="fpvdot"></i><p class="tl"><span>BAT <b id="fpvbat">100%</b></span><span>SIG <b id="fpvsig">100%</b></span></p><p class="tr"><span>ARMED</span><span id="fpvmode">ACRO</span></p><p class="bl"><span>THR <b id="fpvthr">0%</b></span><span><b id="fpvspd">0</b> km/h</span><span>ALT <b id="fpvalt">0</b> m</span></p><p class="br"><span>HOME <b id="fpvdst">0</b> m</span></p><p class="gone">NO SIGNAL</p></div>
+  <div id="mag" aria-live="polite"><b></b><span></span></div>
   <div id="tkd" hidden><kbd>V</kbd> Takedown</div>
   <div id="near" hidden><kbd>F</kbd> <span></span><em id="nearj" hidden><kbd>J</kbd> Songs</em></div>
   <div id="purse"><div id="gain"></div><b id="cash">$4,000</b><small><kbd>B</kbd> Buy</small></div>
@@ -74,6 +77,11 @@
   <div id="songlist"></div>
 </section>
 
+<div id="film" aria-live="polite"><div id="dark"></div><div id="card"><b></b><span></span></div><div id="subs"></div><button id="skip" type="button"><i></i><span class="nt">Hold <kbd>Space</kbd> to skip</span><span class="ot">Skip</span></button></div>
+<section id="story" hidden role="dialog" aria-modal="true" aria-labelledby="sthead">
+  <header><h1 id="sthead">Story</h1><button id="stclose">Close <kbd>Esc</kbd></button></header>
+  <div id="stbody"></div>
+</section>
 <section id="credits" hidden role="dialog" aria-modal="true" aria-labelledby="crhead">
   <header><h1 id="crhead">Credits</h1><button id="crclose">Close <kbd>Esc</kbd></button></header>
   <div id="crlist"></div>
@@ -88,9 +96,10 @@
 <main id="front" data-state="load">
   <div class="col">
     <h1 id="head">Gridlock</h1>
-    <p id="lead">A sandbox shooter on four maps. Pick one, buy your guns, shoot the test dummies, and find out whether Bob begs or fights back.</p>
+    <p id="lead">A sandbox shooter on six maps, with a story that leads through all of them. Pick a map and do what you like, or press Story.</p>
     <div id="load"><div id="bar" role="progressbar" aria-label="Loading the game" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="loadnote">Starting…</p></div>
-    <div id="go" hidden><button id="play" class="primary">Play</button><button id="vrgo" hidden>Play in VR</button><button id="tabSettings" aria-expanded="false">Settings</button><button id="full" aria-pressed="false" hidden>Full screen</button></div>
+    <div id="go" hidden><button id="play" class="primary">Play</button><button id="storygo">Story</button><button id="vrgo" hidden>Play in VR</button><button id="tabSettings" aria-expanded="false">Settings</button><button id="full" aria-pressed="false" hidden>Full screen</button></div>
+    <div id="rawrow" hidden></div>
     <div id="maps" role="group" aria-label="Map" hidden></div>
     <div id="codes" hidden><label for="code">Code</label><input id="code" type="text" maxlength="24" placeholder="Type a code" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done"><button id="codego">Enter</button><p id="codemsg" role="status"></p></div>
     <section id="controls" hidden></section>

@@ -4,7 +4,7 @@ import { input } from './input.js';
 import { GROUP } from './physics.js';
 import { GUNS } from './guns.js';
 
-const _a = v3(), _b = v3(), _f = v3(), MORE = [['KeyT', 'Slow motion', () => game.opts.slow], ['KeyN', 'Fly', () => game.player.noclip], ['KeyP', 'Waves', () => game.waves.on], ['KeyO', 'Parkour run', () => !!game.trial?.on], ['KeyM', 'Fire mode'], ['KeyJ', 'Swap grenade'], ['KeyF', 'Look at gun'], ['KeyG', 'Spawn again'], ['KeyZ', 'Undo'], ['KeyX', 'Delete'], ['KeyK', 'Respawn']];
+const _a = v3(), _b = v3(), _f = v3(), MORE = [['KeyT', 'Slow motion', () => game.opts.slow], ['KeyN', 'Fly', () => game.player.noclip], ['KeyP', 'Waves', () => game.waves.on], ['KeyO', 'Parkour run', () => !!game.trial?.on], ['KeyM', 'Fire mode'], ['KeyJ', 'Swap grenade'], ['KeyF', 'Look at gun'], ['KeyY', 'Gun light', () => !!game.weapon?.lamp], ['KeyG', 'Spawn again'], ['KeyZ', 'Undo'], ['KeyX', 'Delete'], ['KeyK', 'Respawn']];
 // what each button is called: gun, physics gun, builder, drone, flying. An empty name hides it.
 const NAMES = { fire: ['Fire', 'Grab', 'Place', 'Blow up'], fire2: ['Fire', '', '', ''], aim: ['Aim', 'Shove', 'Remove', ''], jump: ['Jump', 'Jump', 'Jump', 'Punch'], crouch: ['Crouch', 'Crouch', 'Crouch', 'Cut'], reload: ['Reload', 'Turn', 'Turn', ''], kick: ['Kick', '', '', 'Mode'], nade: ['Nade', '', '', ''], plus: ['', 'Further', 'Next', ''], minus: ['', 'Closer', 'Previous', ''], colour: ['', '', 'Colour', ''], drone: ['Drone', '', '', 'Come home'], leanl: ['◀ Peek', '◀ Peek', '◀ Peek', ''], leanr: ['Peek ▶', 'Peek ▶', 'Peek ▶', ''] };
 const KEY = { jump: 'Space', crouch: 'KeyC', reload: 'KeyR', nade: 'KeyH', drone: 'KeyL', use: 'KeyF', colour: 'KeyF' };

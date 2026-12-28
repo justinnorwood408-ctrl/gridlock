@@ -192,7 +192,7 @@ export class FX {
     this.parts.update(dt); this.marks.update(); this.casings.update(dt); this.gore.update(dt);
     this.blasts.update(dt);
     for (let i = this.leaks.length - 1; i >= 0; i--) { const L = this.leaks[i]; if ((L.t -= dt) <= 0) { this.leaks.splice(i, 1); continue; } if (Math.random() < dt * 60) { const s = 0.25 * Math.min(1, L.t) + 0.1; this.parts.emit(L.p.x + L.n.x * 0.03, L.p.y, L.p.z + L.n.z * 0.03, L.n.x * s + rand(-0.06, 0.06), rand(-0.1, 0.1), L.n.z * s + rand(-0.06, 0.06), pick(L.c), { life: 0.7, size: rand(0.007, 0.016), grav: 9.5, alpha: 1 }); } }   // sand runs out of a hole for a while
-    for (const L of this.lights) { if (L.t > 0) { L.t -= dt; L.l.intensity = L.i * clamp(L.t / L.dur, 0, 1); } else L.l.intensity = 0; }
+    for (const L of this.lights) { if (L.held) continue; if (L.t > 0) { L.t -= dt; L.l.intensity = L.i * clamp(L.t / L.dur, 0, 1); } else L.l.intensity = 0; }
   }
 }
 export { SHAPE };
