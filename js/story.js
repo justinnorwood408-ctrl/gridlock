@@ -49,7 +49,7 @@ export class Story {
   /** Lines one after the other, then what comes next. */
   talk(lines, then) { for (const l of lines || []) this.queue.push(l); if (then) this.queue.push(then); if (!(this.wait > 0)) this.wait = 0.01; }
   _goal(k, later = 0.4) {
-    this.g = k; const G = this.goal; this.left = 0; this.ready = false; this.marks = []; if (!G) return this._over(); this.back = { p: game.player.pos.clone(), yaw: game.player.yaw }; this.wait = later; const put = x => { this.things.push(x); return x; };
+    $('goal').firstElementChild.textContent = 'Goal'; $('goal').style.opacity = ''; this.g = k; const G = this.goal; this.left = 0; this.ready = false; this.marks = []; if (!G) return this._over(); this.back = { p: game.player.pos.clone(), yaw: game.player.yaw }; this.wait = later; const put = x => { this.things.push(x); return x; };
     if (G.door && !this.door) this.door = put(new Door(floor(...G.door), G.keys && !G.helper ? 5 : 0)); if (G.helper && !this.helper) { this.helper = new Person(floor(...G.helper), 'hero', 'fiddles'); this.people.push(this.helper); }
     if (G.talk) { this.who = new Person(floor(...G.talk), G.look); this.people.push(this.who); this.marks = [{ at: this.who.n.pos.clone(), up: 2.25 }]; } if (G.take) { const at = floor(...G.take); this.key = put(new Key(G.key, at)); this.marks = [{ at, up: 1.75 }]; } if (G.go) { const at = floor(...G.go); if (G.light) this.lamp = put(new Light(at)); this.marks = [{ at, up: G.light ? 2.4 : 1.35 }]; }
     if (G.choose) this.marks = G.choose.map(c => ({ at: floor(...c.go), up: 2.1, text: c.text, c })); if (G.hold) this.marks = [{ at: floor(...G.at), up: 1.4, far: G.r }];

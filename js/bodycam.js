@@ -26,7 +26,7 @@ export class BodyCam {
     // the hands lead and the chest follows
     if (!this.last) this.last = [p.yaw, p.pitch]; const da = wrapAngle(p.yaw - this.last[0]), dp = p.pitch - this.last[1]; this.last[0] = p.yaw; this.last[1] = p.pitch; this.ox += da; this.oy += dp;
     const k = lerp(78 - 34 * Q, 150 - 40 * Q, ads), c = lerp(14.2 - 3.4 * Q, 21 - 3 * Q, ads), n = Math.max(1, Math.ceil(dt / 0.006)), h = dt / n; for (let i = 0; i < n; i++) { this.vx += (this.ox * k - this.vx * c) * h; this.vy += (this.oy * k * 1.25 - this.vy * c * 1.1) * h; this.ox -= this.vx * h; this.oy -= this.vy * h; }
-    const free = Math.min(1, m) * (1 - T), lx = lerp(9.5 + 5 * Q, 4.2 + 1.6 * Q, ads) * DEG * free, ly = lerp(6.5 + 2.5 * Q, 3 + 0.8 * Q, ads) * DEG * free, cx = clamp(this.ox, -lx, lx), cy = clamp(this.oy, -ly, ly); if (cx !== this.ox) { this.vx = damp(this.vx, da / Math.max(dt, 1e-3), 20, dt); this.ox = cx; } if (cy !== this.oy) { this.vy = damp(this.vy, dp / Math.max(dt, 1e-3), 20, dt); this.oy = cy; }
+    const free = Math.min(1, m) * (1 - T), lx = lerp(9.5 + 5 * Q, 4.2 + 1.6 * Q, ads) * DEG * free, ly = lerp(6.5 - 1.4 * Q, 3 + 0.8 * Q, ads) * DEG * free, cx = clamp(this.ox, -lx, lx), cy = clamp(this.oy, -ly, ly); if (cx !== this.ox) { this.vx = damp(this.vx, da / Math.max(dt, 1e-3), 20, dt); this.ox = cx; } if (cy !== this.oy) { this.vy = damp(this.vy, dp / Math.max(dt, 1e-3), 20, dt); this.oy = cy; }
 
     // walking: a soft figure of eight, and a knock through the body as each foot lands
     const cs = Math.cos(p.yaw), sn = Math.sin(p.yaw), sp = p.noclip ? 0 : Math.hypot(p.vel.x, p.vel.z), run = clamp((sp - 3.5) / 3.8, 0, 1), on = p.bobA * lerp(1, 0.55, ads) * (p.crouching ? 0.7 : 1), b = p.bobT, foot = Math.floor(b / Math.PI + 0.5);

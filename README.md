@@ -3,6 +3,13 @@
 A first-person sandbox shooter that runs in the browser, on a computer, on a phone and in VR.
 Not for small children: there is shooting, blood and swearing in it.
 
+## What you can do
+
+- **Story**: seven chapters through six maps, with scenes and two endings. All the words and goals are in `js/storyline.js`.
+- **Raw mode**: the picture and the feel of a real body camera. A switch on the start page turns it on and off; its numbers are in `js/raw.js`.
+- **Raids** (U): a house with gunmen and hostages in it, different every time (`js/raid.js`).
+- Waves of angry Bobs (P), timed parkour runs (O), or do what you like: build, spawn things, fly a drone, drive the physics gun.
+
 ## What is in here
 
 | Folder | What it is |
@@ -17,7 +24,7 @@ The maps are built by code: `js/trench.js`, `js/winter.js`, `js/oldtown.js`, `js
 ## What is not in here
 
 This repository is public, so what belongs to other people is left out: the music, and the models that were downloaded
- (some guns, the hands, the phone, the speaker, the knife and one character).
+(some guns, the hands, the phone, the speaker, the knife and one character).
 The game needs those files, so it does not start from this repository alone.
 
 ## Who made what

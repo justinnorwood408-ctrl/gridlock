@@ -41,7 +41,7 @@ export class Voice {
   }
   hush(n) { const S = n.said; if (!S) return; n.said = null; this.talking.delete(n); try { if (S.g) { S.g.gain.setTargetAtTime(0, game.audio.ctx.currentTime, 0.02); S.s.stop(game.audio.ctx.currentTime + 0.12); } } catch { /* already over */ } S.el?.remove(); }
   clear() { for (const n of [...this.talking]) this.hush(n); }
-  _bubble(text, mood) { if (!this.box) return null; const e = document.createElement('p'), b = document.createElement('b'); b.textContent = 'Bob'; e.append(b, text); e.dataset.mood = mood; this.box.append(e); return e; }
+  _bubble(text, mood) { if (!this.box) return null; const e = document.createElement('p'), b = document.createElement('b'); b.textContent = 'Bob'; e.append(b, text); e.dataset.mood = mood; e.style.visibility = 'hidden'; this.box.append(e); return e; }     // seen as soon as frame() has put it in its place
   /** Once per picture: the mouth, the sound's place, and the bubble over his head. */
   frame(dt) {
     const eye = game.weapon?.through > 0.5; if (eye !== this.eye) { this.eye = eye; this.box?.classList.toggle('eye', eye); for (const n of this.talking) if (n.said) n.said.cls = null; }
@@ -55,7 +55,7 @@ export class Voice {
       if (!on) { S.el.style.transform = `translate(-50%, ${-low}px)`; const no = (eye && low > 0) || (raw.on && (d > 26 || low > 40)); S.el.style.visibility = no ? 'hidden' : ''; if (no && raw.on) continue; low += S.h + 7; continue; }
       const sc = clamp(1.12 - d * 0.014, 0.74, 1.05), w = S.w * sc, tall = S.h * sc, X = clamp((x + 1) / 2 * innerWidth, S.w / 2 + 0.01 * innerWidth, 0.99 * innerWidth - S.w / 2), Y = clamp((1 - y) / 2, 0.12, 0.86) * innerHeight;
       // two people talking next to each other: whoever spoke up later goes above
-      let up = 0; for (const q of put) if (Math.abs(q[0] - X) < (q[2] + w) / 2 + 6 && Y - up > q[1] - q[3] - 12 && Y - up - tall < q[1] + 6) up = Y - q[1] + q[3] + 12; if (Y - up - tall < 6) up = 0;
+      S.el.style.visibility = ''; let up = 0; for (const q of put) if (Math.abs(q[0] - X) < (q[2] + w) / 2 + 6 && Y - up > q[1] - q[3] - 12 && Y - up - tall < q[1] + 6) up = Y - q[1] + q[3] + 12; if (Y - up - tall < 6) up = 0;
       S.up = S.up == null ? up : damp(S.up, up, 12, dt); put.push([X, Y - S.up, w, tall]); S.el.style.transform = `translate(-50%, -100%) translate(${X.toFixed(1)}px, ${(Y - S.up).toFixed(1)}px) scale(${sc.toFixed(3)})`;
     }
   }
@@ -76,18 +76,18 @@ export const bob = {
   scare(n, line, now) { if (n.dead || n.mode === 'fight') return; if (n.mode !== 'beg') { n.mode = 'beg'; n.begT = game.time; n.lines = 0; n.path = null; n.state = 'idle'; n.wish.set(0, 0, 0); } n.awayT = 0; if (line) { if (game.voice.say(n, line, now, n.panic || 0)) n.lines++; } },
   run(n, from) { n.mode = 'run'; n.begging = 0; n.state = 'flee'; n.fear = rand(6, 9); n.stateT = 0; n.path = null; n.danger = (n.danger || v3()).copy(from); game.voice.say(n, 'run'); },
   alarm(n, by, where, sure) {
-    if (n.dead) return; if (n.mode === 'fight') return true; const pl = game.player, near = n.pos.distanceTo(pl.pos);
+    if (n.dead || n.hostage) return; if (n.mode === 'fight') return true; const pl = game.player, near = n.pos.distanceTo(pl.pos);
     if (sure) { if (by === pl && Math.random() < n.nerve * 1.3) { bob.snap(n); return; } bob.scare(n, 'hurt', true); return; }
     if (n.mode === 'beg') { if (near < 26 && Math.random() < 0.55) game.voice.say(n, 'near', false, Math.max(n.panic || 0, near < 6 ? 2 : 1)); return; } if (n.mode === 'run') { n.fear = Math.max(n.fear, 5); return; } if (near < 13 && n.canSee(pl, true) && Math.random() < 0.6) bob.scare(n, 'beg'); else bob.run(n, where);
   },
   /** Somebody died within sight. */
-  witness(n, dead) { if (n.dead || n === dead || n.pos.distanceTo(dead.pos) > 20 || Math.random() < 0.45) return; if (n.mode === 'fight') { if (dead.isBob) game.voice.say(n, 'bobdead'); return; } if (dead.isBob && Math.random() < n.nerve) { bob.snap(n); return; } n.act.shock(); n.lookPoint(dead.pos); n.act.lookT = game.time + 2; if (game.voice.say(n, dead.isBob ? 'bobdead' : 'witness') && n.mode === 'calm') { n.mode = 'beg'; n.begT = game.time; n.lines = 0; n.path = null; n.wish.set(0, 0, 0); } },
+  witness(n, dead) { if (n.dead || n.hostage || n === dead || n.pos.distanceTo(dead.pos) > 20 || Math.random() < 0.45) return; if (n.mode === 'fight') { if (dead.isBob) game.voice.say(n, 'bobdead'); return; } if (dead.isBob && Math.random() < n.nerve) { bob.snap(n); return; } n.act.shock(); n.lookPoint(dead.pos); n.act.lookT = game.time + 2; if (game.voice.say(n, dead.isBob ? 'bobdead' : 'witness') && n.mode === 'calm') { n.mode = 'beg'; n.begT = game.time; n.lines = 0; n.path = null; n.wish.set(0, 0, 0); } },
   /** Seven times a second. Returns true when the shared soldier brain should take over. */
   think(n, dt, pl) {
-    const d = n.pos.distanceTo(pl.pos), V = game.voice; n.begging = 0; if (game.opts.aiFrozen) { n.wish.set(0, 0, 0); n.path = null; return false; }
+    const d = n.pos.distanceTo(pl.pos), V = game.voice; n.begging = 0; if (n.hostage) { game.raid?.held(n, d, pl); return false; } if (game.opts.aiFrozen) { n.wish.set(0, 0, 0); n.path = null; return false; }
     if (n.mode === 'fight') {
       if (pl.dead && n.target === pl && game.time - (n.wonT || -9) > 6) { n.wonT = game.time; V.say(n, 'won'); } if (n.sees && n.state === 'fight' && game.time > n.talkT) { n.talkT = game.time + rand(5, 11); V.say(n, n.fists ? 'punch' : 'fight'); } if (n.state === 'hunt' && n.was === 'fight') V.say(n, 'lost'); n.was = n.state;
-      if (!n.wave && !n.quitOnce && n.health < n.maxHealth * 0.34 && n.health > 0 && !n.rag) { n.quitOnce = true; if (Math.random() < 0.5) { bob.quit(n); return false; } } if (n.fists) { bob.brawl(n, d, pl); return false; } return true;
+      if (!n.wave && !n.raid && !n.quitOnce && n.health < n.maxHealth * 0.34 && n.health > 0 && !n.rag) { n.quitOnce = true; if (Math.random() < 0.5) { bob.quit(n); return false; } } if (n.fists) { bob.brawl(n, d, pl); return false; } return true;
     }
     const seen = d < 40 && n.canSee(pl, n.mode === 'beg' || d < 10), aimed = seen && aimedAt(n, d);
     if (n.mode === 'calm') {

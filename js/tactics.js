@@ -10,7 +10,7 @@ export const squad = { nadeT: 0, flankT: 0, clear() { this.nadeT = game.time + 6
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export class Tactics {
-  constructor(n) { this.n = n; this.bold = rand(0.2, 0.95); this.nades = Math.random() < (map.id === 'trench' ? 0.6 : 0.35) ? 1 : 0; this.healed = false; this.reset(rand(0.3, 1.3)); }
+  constructor(n) { this.n = n; this.bold = rand(0.2, 0.95); this.nades = !n.raid && Math.random() < (map.id === 'trench' ? 0.6 : 0.35) ? 1 : 0; this.healed = false; this.reset(rand(0.3, 1.3)); }
   reset(wait = 0.5) { this.mode = null; this.spot = null; this.best = null; this.tries = 0; this.peeks = 0; this.max = 2 + (Math.random() * 3 | 0); this.t = 0; this.wait = wait; this.ideal = rand(10, 19); this.n.blind = null; this.n.dash = false; }
 
   /** Seven times a second while he has somebody to fight. Returns true as long as he follows a plan of his own. */
@@ -40,7 +40,7 @@ export class Tactics {
   _go(p, goal, most) { const n = this.n; if (!n.goTo(p, rand(4.7, 5.4)) || !n.mgr.nav.reached) { n.path = null; return false; } let l = 0, q = n.pos; for (const w of n.path) { l += flat(q, w); q = w; } if (l > most) { n.path = null; return false; } this.goal = goal; this.t = l / 4 + 1.6; n.dash = true; n.crouch = 0; return true; }
   /** Is this a good place to hide from the eye? p: the place, q: where to step out to when he cannot shoot over the top. */
   _try(p, eye, weak) {
-    const n = this.n, P = game.phys, N = n.mgr.nav; if (!p || !n.inZone(p, 4)) return null; const dT = flat(p, eye), dn = flat(p, n.pos); if (dT < 5.5 || dT > 40) return null; for (const o of n.mgr.list) if (o !== n && !o.dead && ((o.tac?.spot && flat(o.tac.spot.p, p) < 1.7) || flat(o.pos, p) < 1)) return null;
+    const n = this.n, P = game.phys, N = n.mgr.nav; if (!p || !n.inZone(p, n.raid ? 0 : 4)) return null; const dT = flat(p, eye), dn = flat(p, n.pos); if (dT < 5.5 || dT > 40) return null; for (const o of n.mgr.list) if (o !== n && !o.dead && ((o.tac?.spot && flat(o.tac.spot.p, p) < 1.7) || flat(o.pos, p) < 1)) return null;
     if (P.clear(eye, _b.set(p.x, p.y + 0.5, p.z), GROUP.staticOnly) || P.clear(eye, _b.set(p.x, p.y + 1.12, p.z), GROUP.staticOnly)) return null; let kind = 'deep', q = null;
     if (P.clear(eye, _b.set(p.x, p.y + 1.56, p.z), GROUP.sight)) kind = 'over'; else { const ux = (eye.x - p.x) / dT, uz = (eye.z - p.z) / dT, i = N.index(p.x, p.z), s0 = Math.random() < 0.5 ? 1 : -1; for (const [s, w] of [[s0, 0.8], [-s0, 0.8], [s0, 1.4], [-s0, 1.4]]) { const x = p.x - uz * s * w, z = p.z + ux * s * w, j = N.index(x, z); if (j < 0 || i < 0 || !N._cell(j) || (j !== i && !N.straight(i, j))) continue; if (P.clear(eye, _b.set(x, N.h[j] + 1.5, z), GROUP.sight)) { kind = 'side'; q = v3(x, N.h[j], z); break; } } }
     let s = (kind === 'over' ? 3.2 : kind === 'side' ? 3 : weak ? 3 : 0) - dn * 0.2 - Math.abs(dT - (weak ? 26 : this.ideal)) * 0.09 + rand(1.2); const a = Math.abs(wrapAngle(Math.atan2(p.x - n.pos.x, p.z - n.pos.z) - Math.atan2(eye.x - n.pos.x, eye.z - n.pos.z))); if (dn > 2.5 && a < 0.6 && dn > flat(n.pos, eye) - 4) s -= 4; return { p, q, kind, s };

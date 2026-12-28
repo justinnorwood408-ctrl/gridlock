@@ -13,7 +13,7 @@ export const raw = {
   /** A timed run keeps its quick feet, or its times would mean nothing. */
   get feet() { return this.on && !(game.trial?.on && game.trial.on.state !== 'done'); },
   /** How much more a bullet hurts: you, and the others. */
-  get pain() { return !this.on ? 1 : game.story?.on || game.waves?.on ? 2.4 : 4.6; },
+  get pain() { return !this.on ? 1 : game.story?.on || game.waves?.on ? 2.4 : game.raid?.on ? 2.5 : 4.6; },
   get bite() { return this.on ? 1.55 : 1; },
   /** Speed over the ground: heavy to set off, quick to turn, a step or two to stop. */
   walk(p, wx, wz, dt) {

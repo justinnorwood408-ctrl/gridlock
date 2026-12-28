@@ -24,6 +24,16 @@ export const wake = performance([
   [8.3, KNEEL],
   [9.4, { hip: [0, 0.44, -0.46], tilt: [4, 0, 0], back: [18, 0, 0], head: [6, 0, 0], shrug: 0.02 }],
 ]);
+/** On his knees he holds up his hands and looks at them: the palms, the backs, a fist. */
+const palm = (s, y, c, x = 0.15) => ({ p: [s * x, y, 0.02], f: [-s * 0.16, 0.5, 0.86], n: [-s * 0.12, 0.72, -0.68], c, e: [s * 0.8, -0.7, -0.3] }), knuckles = (s, y, c, x = 0.13) => ({ p: [s * x, y, 0.03], f: [-s * 0.2, 0.42, 0.88], n: [s * 0.1, -0.88, 0.46], c, e: [s * 0.95, -0.35, -0.2] });
+export const hands = performance([
+  [0, { ...KNEEL, back: [20, 0, 0], head: [22, 0, 0], LH: palm(1, 0.7, 0.3), RH: palm(-1, 0.69, 0.32) }],
+  [0.8, { back: [18, 0, 0], head: [23, 9, 0], LH: palm(1, 0.79, 0.06), RH: palm(-1, 0.77, 0.12) }],
+  [1.5, { head: [23, -9, 0], LH: palm(1, 0.78, 0.14), RH: palm(-1, 0.79, 0.05) }],
+  [2.2, { head: [22, 0, 0], back: [17, 0, 0], LH: knuckles(1, 0.79, 0.08), RH: knuckles(-1, 0.79, 0.08) }],
+  [2.9, { head: [20, 4, 0], LH: knuckles(1, 0.79, 0.86), RH: knuckles(-1, 0.79, 0.84) }],
+  [3.5, { head: [18, 0, 0], LH: knuckles(1, 0.77, 0.12), RH: knuckles(-1, 0.77, 0.14) }], [5, { back: [14, 0, 0], head: [6, 0, 0], LH: knuckles(1, 0.7, 0.3), RH: knuckles(-1, 0.7, 0.3) }],
+]);
 /** On his knees: a look at both hands, then two fingers on the radio at his ear while he listens and answers. */
 export const radio = performance([
   [0, KNEEL], [0.5, KNEEL],
