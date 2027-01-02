@@ -35,7 +35,7 @@ class Actor {
     if (this.to) { const d = _a.copy(this.to).sub(n.pos).setY(0), l = d.length(), s = Math.min(l, this.sp * dt); if (l < 0.03) this.to = null; else { d.divideScalar(l); n.pos.addScaledVector(d, s); n.vel.copy(d).multiplyScalar(this.sp); n.speedNow = this.sp; let w = Math.atan2(d.x, d.z) - n.yaw; w = Math.atan2(Math.sin(w), Math.cos(w)); n.yaw += w * Math.min(1, dt * 7); const g = game.phys.ray(_b.copy(n.pos).setY(n.pos.y + 0.7), DOWN, 2, GROUP.ground); if (g) n.pos.y = g.point.y; } }
   }
   tick(dt) { this.t += dt; if (this.clip) { this.ct += dt; const go = this.in > 0 ? dt / this.in : 1; this.w = clamp(this.w + (this.wt ? go : -go), 0, 1); if (!this.wt && !this.w) this.clip = null; if (this.gun && this.clip) this.n.armed = this.clip.gun ? this.ct >= this.clip.arm : this.n.armed; } }
-  pose(n) { const R = n.rig; if (this.clip) perform(R, this.clip, this.ct, smoothstep(this.w, 0, 1)); if (this.phones) { this.phones.quaternion.copy(R.R.head); this.phones.position.set(0, 0.048, 0.012).applyQuaternion(R.R.head).add(R.P.head); } }
+  pose(n) { const R = n.rig; if (this.clip) perform(R, this.clip, this.ct, smoothstep(this.w, 0, 1), this.c.S?.soft ? null : 0); if (this.phones) { this.phones.quaternion.copy(R.R.head); this.phones.position.set(0, 0.048, 0.012).applyQuaternion(R.R.head).add(R.P.head); } }
   /** Where a part of him is in the world. */
   at(bone, out) { const R = this.n.rig; return out.copy(R.P[bone] || R.P.head).applyQuaternion(R.root.quaternion).add(R.root.position); }
   free() { this.phones?.removeFromParent(); this.n.tk = null; if (!this.n.disposed) this.n.dispose(); }

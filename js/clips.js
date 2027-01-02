@@ -2,6 +2,8 @@
 import { performance, GRIP, FORE } from './acting.js';
 
 const DOWN = [0, -1, 0];
+/** His gun on the ground beside him, and the right hand round its grip there. */
+const LIES = { p: [-0.37, 0.045, -0.02], r: [0, 152, 86] }, TAKE = { ...GRIP, b: 'lies' };
 const thigh = s => ({ p: [s * 0.17, 0.36, -0.19], f: [-s * 0.1, -0.5, 0.85], n: [0, -0.85, -0.5], c: 0.35, e: [s * 0.8, 0.1, -0.7] });
 const kneelL = [0.15, 0.085, -0.63, 6, 84, 0.12, -0.35, 1], kneelR = [-0.16, 0.085, -0.6, -8, 84, -0.12, -0.35, 1];
 /** Sitting back on his heels, hands on his thighs. */
@@ -24,6 +26,21 @@ export const wake = performance([
   [8.3, KNEEL],
   [9.4, { hip: [0, 0.44, -0.46], tilt: [4, 0, 0], back: [18, 0, 0], head: [6, 0, 0], shrug: 0.02 }],
 ]);
+/** The same on a hard floor, where nothing sinks in: the pouches on his chest hold him up. */
+const PRONE = { hip: [0, 0.175, 0], tilt: [80, 0, 6], back: [0, 0, 8], head: [56, 34, 4], shrug: 0.16, LH: { p: [0.13, 0.05, 0.76], f: [-0.95, 0, 0.3], n: DOWN, c: 0.32, e: [1, 0.1, 0.1] }, RH: { ...TAKE, c: 0.8, e: [-1, 0.5, 0.1] }, LF: [0.17, 0.1, -0.86, 16, 146, 0.6, -0.4, 0.1], RF: [-0.24, 0.1, -0.78, -30, 142, -1, -0.3, 0.1] };
+/** Comes round on the hard floor, pushes himself up onto hands and knees and sits back on his heels. */
+export const comes = performance([
+  [0, PRONE],
+  [0.5, { hip: [0, 0.18, 0], tilt: [78, 0, 5], back: [-4, 0, 5], head: [30, 24, 2], LH: { p: [0.15, 0.05, 0.75], f: [-0.9, 0, 0.35], n: DOWN, c: 0.5, e: [1, 0.15, 0.1] }, RH: { ...TAKE, c: 0.7, e: [-1, 0.5, 0.1] }, LF: PRONE.LF, RF: PRONE.RF }],
+  [1.3, { hip: [0, 0.2, 0], tilt: [71, 0, 1], back: [-8, 0, 0], head: [6, 6, 0], LH: { p: [0.34, 0.04, 0.46], f: [-0.12, 0, 1], n: DOWN, c: 0.12, e: [0.6, 1, -0.7] }, RH: { p: [-0.35, 0.04, 0.44], f: [0.12, 0, 1], n: DOWN, c: 0.12, e: [-0.6, 1, -0.7] }, LF: [0.15, 0.12, -0.88, 10, 92, 0.4, -0.6, 0.1], RF: [-0.18, 0.12, -0.86, -12, 90, -0.4, -0.6, 0.1] }],
+  [2.3, { hip: [0, 0.25, -0.05], tilt: [56, 0, 0], back: [-16, 0, 0], head: [14, -4, 0], shrug: 0.05 }],
+  [2.6, { hip: [0, 0.25, -0.05], tilt: [56, 0, 0], back: [-16, 0, 0], head: [18, -4, 0], LF: [0.15, 0.1, -0.86, 8, 84, 0.3, -0.6, 0.1], RF: [-0.18, 0.1, -0.84, -10, 84, -0.3, -0.6, 0.1] }],
+  [3.6, { hip: [0.02, 0.49, -0.24], tilt: [86, 0, 3], back: [0, 0, -2], head: [4, 0, 0], shrug: 0.1, LF: kneelL, RF: kneelR, LH: { p: [0.27, 0.04, 0.3], f: [-0.1, 0, 1], n: DOWN, c: 0.1, e: [0.5, 0.4, -0.9] }, RH: { p: [-0.28, 0.04, 0.28], f: [0.1, 0, 1], n: DOWN, c: 0.1, e: [-0.5, 0.4, -0.9] } }],
+  [4.3, { hip: [-0.02, 0.485, -0.26], tilt: [84, 0, -2], back: [4, 0, 0], head: [16, 4, 6], LH: { p: [0.27, 0.04, 0.3], f: [-0.1, 0, 1], n: DOWN, c: 0.1, e: [0.5, 0.4, -0.9] }, RH: { p: [-0.28, 0.04, 0.28], f: [0.1, 0, 1], n: DOWN, c: 0.1, e: [-0.5, 0.4, -0.9] } }],
+  [5.4, { hip: [0, 0.47, -0.42], tilt: [30, 0, 0], back: [26, 0, 0], head: [26, -4, 2], LH: { p: [0.24, 0.3, 0.12], f: [-0.2, -0.75, 0.7], n: [-0.1, -0.7, -0.6], c: 0.25, e: [0.8, 0.1, -0.7] }, RH: { p: [-0.24, 0.28, 0.12], f: [0.2, -0.75, 0.7], n: [0.1, -0.7, -0.6], c: 0.25, e: [-0.8, 0.1, -0.7] } }],
+  [6.3, KNEEL],
+  [7.4, { hip: [0, 0.44, -0.46], tilt: [4, 0, 0], back: [18, 0, 0], head: [6, 0, 0], shrug: 0.02 }],
+], { gun: [[0, LIES]] });
 /** On his knees he holds up his hands and looks at them: the palms, the backs, a fist. */
 const palm = (s, y, c, x = 0.15) => ({ p: [s * x, y, 0.02], f: [-s * 0.16, 0.5, 0.86], n: [-s * 0.12, 0.72, -0.68], c, e: [s * 0.8, -0.7, -0.3] }), knuckles = (s, y, c, x = 0.13) => ({ p: [s * x, y, 0.03], f: [-s * 0.2, 0.42, 0.88], n: [s * 0.1, -0.88, 0.46], c, e: [s * 0.95, -0.35, -0.2] });
 export const hands = performance([
@@ -33,7 +50,7 @@ export const hands = performance([
   [2.2, { head: [22, 0, 0], back: [17, 0, 0], LH: knuckles(1, 0.79, 0.08), RH: knuckles(-1, 0.79, 0.08) }],
   [2.9, { head: [20, 4, 0], LH: knuckles(1, 0.79, 0.86), RH: knuckles(-1, 0.79, 0.84) }],
   [3.5, { head: [18, 0, 0], LH: knuckles(1, 0.77, 0.12), RH: knuckles(-1, 0.77, 0.14) }], [5, { back: [14, 0, 0], head: [6, 0, 0], LH: knuckles(1, 0.7, 0.3), RH: knuckles(-1, 0.7, 0.3) }],
-]);
+], { gun: [[0, LIES]] });
 /** On his knees: a look at both hands, then two fingers on the radio at his ear while he listens and answers. */
 export const radio = performance([
   [0, KNEEL], [0.5, KNEEL],
@@ -46,7 +63,6 @@ export const radio = performance([
   [8.0, { back: [7, -10, 0], head: [-3, -26, -4], shrug: 0.04, RH: { b: 'head', p: [-0.205, 1.535, 0.055], f: [0.28, 0.93, -0.2], n: [0.93, -0.3, 0], c: 0.34, t: 0.2, e: [-0.75, -0.7, 0.1] } }],
   [9.0, { hip: [0, 0.44, -0.46], back: [14, 0, 0], head: [10, -8, 0], shrug: 0, LH: { p: [0.17, 0.36, -0.19], f: [-0.1, -0.5, 0.85], n: [0, -0.85, -0.5], c: 0.35, e: [0.8, 0.1, -0.7] }, RH: { p: [-0.17, 0.36, -0.19], f: [0.1, -0.5, 0.85], n: [0, -0.85, -0.5], c: 0.35, e: [-0.8, 0.1, -0.7] } }],
 ]);
-const LIES = { p: [-0.37, 0.045, -0.02], r: [0, 152, 86] }, TAKE = { ...GRIP, b: 'lies' };
 /** Takes his gun out of the snow and gets up with it. Ends the way he always carries it. */
 export const rise = performance([
   [0, KNEEL],
@@ -102,8 +118,7 @@ export const dazzled = performance([
   [3.6, { hip: [0, 0.61, -0.14], tilt: [-15, 0, 0], back: [0, 16, 0], head: [8, 22, 8], shrug: 0.24, RH: { p: [-0.1, 1.42, 0.3], f: [0.62, 0.78, 0.05], n: [-0.12, 0.05, 1], c: 0.06, t: 0.1, e: [-0.9, -0.4, 0] } }],
 ]);
 /** Lying there with the gun still in his hand. */
-const DROPPED = { p: [-0.4, 0.05, 0.62], r: [0, 196, 82] };
-export const landed = performance([[0, { ...FLAT, RH: { ...GRIP, b: 'lies', c: 0.85, e: [-1, 0.25, -0.35] } }]], { gun: [[0, DROPPED]] });
+export const landed = performance([[0, PRONE]], { gun: [[0, LIES]] });
 
 // ---------------------------------------------------------------- on his feet
 /** Hands that help him talk. */

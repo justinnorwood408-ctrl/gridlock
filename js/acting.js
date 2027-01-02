@@ -29,8 +29,24 @@ function along(K, t, read, out) {
 const plain = v => v, foot = v => (v.length >= 8 ? v : [v[0], v[1], v[2], v[3] || 0, v[4] || 0, 0, 0, 0]), one = v => [v];
 const O = {}; for (const k of PARTS) O[k] = [];
 
-/** Lay a performance over the pose the body already has. t: seconds into it, w: how much of it, 0 to 1. Returns false when nothing of it is left. */
-export function perform(rig, S, t, w = 1) {
+const KNEE = 0.058;      // from the middle of a knee to the floor it rests on
+/** Where a knee points that may not go into the floor: as close as it can to where it wanted to (in _c). */
+function kneeUp(hp, an, g, floor, sg) {
+  const u = _a.subVectors(an, hp), D = Math.min(u.length(), g.l1 + g.l2 - 0.001); u.normalize(); const a1 = (g.l1 * g.l1 - g.l2 * g.l2 + D * D) / (2 * D), h = Math.sqrt(Math.max(1e-6, g.l1 * g.l1 - a1 * a1)), E = Math.sqrt(Math.max(1e-6, 1 - u.y * u.y)), up = clamp((floor + KNEE - hp.y - u.y * a1) / (h * E), -1, 1);
+  _b.set(-u.x * u.y, 1 - u.y * u.y, -u.z * u.y).divideScalar(E); _f.crossVectors(u, _b); const d = _c.dot(_f); _c.copy(_b).multiplyScalar(up).addScaledVector(_f, (Math.abs(d) > 0.02 ? Math.sign(d) : Math.sign(sg * _f.x) || 1) * Math.sqrt(1 - up * up));
+}
+/** How far a foot has to come up so that it stands on the floor and not in it: on its front part, or, laid back, on the tip of the shoe. */
+function footUp(q, y, g, toe, floor) {
+  const b = _a.copy(g.ball).applyQuaternion(q).y, tip = b + _b.copy(toe).applyQuaternion(q).y, fy = _f.set(0, 0, 1).applyQuaternion(q).y, pitch = Math.atan2(-fy, _f.set(0, 1, 0).applyQuaternion(q).y), back = pitch < 0 ? 0 : smoothstep(pitch, 1.6, 1.95); return Math.max(0, floor - y - b, (floor + 0.02 - y - tip) * back);
+}
+/** The toes stay on the floor while the heel is up. */
+function toes(rig, k, floor) {
+  const { R, P, M } = rig, q = R['ankle' + k], B = R['ball' + k].copy(q); if (floor === null) return; const f = _a.set(0, 0, 1).applyQuaternion(q), u = _b.set(0, 1, 0).applyQuaternion(q), pitch = Math.atan2(-f.y, u.y); if (pitch < 0.05 || pitch > 1.95) return;
+  const high = P['ankle' + k].y + _f.copy(M.leg[k].ball).applyQuaternion(q).y - floor, bend = Math.min(pitch, Math.asin(clamp((high + 0.004) / 0.0965, 0, 1))); B.slerp(_q2.setFromEuler(_e.set(bend, Math.atan2(f.x + u.x, f.z + u.z), 0, 'YXZ')), 1 - smoothstep(pitch, 1.6, 1.95));
+}
+/** Lay a performance over the pose the body already has. t: seconds into it, w: how much of it, 0 to 1. floor: how high a hard floor is, from where he
+ *  stands: knees rest on it and toes bend on it. Without one (deep snow) he sinks in. Returns false when nothing of it is left. */
+export function perform(rig, S, t, w = 1, floor = null) {
   if (!S || w <= 0.001) return false; if (S.loop) t %= S.loop; const { R, P, M, B } = rig, r = M.rest, T = S.T;
   // how every part sits on the one before it now: what is not mentioned keeps that
   const rel = rig._rel ||= {}, order = M.body; for (const k of order) { const p = r[k].parent; (rel[k] ||= new THREE.Quaternion()).copy(p ? R[p] : _q.identity()).invert().multiply(R[k]); } const keep = k => R[k].multiplyQuaternions(R[r[k].parent], rel[k]);
@@ -45,7 +61,9 @@ export function perform(rig, S, t, w = 1) {
   for (const k of SIDES) {
     const F = T[k + 'F'], g = M.leg[k], an = P['ankle' + k], sg = k === 'L' ? 1 : -1; an.copy(feet[k].p); R['ankle' + k].copy(feet[k].q); _c.set(sg * 0.1, 0, 1).applyQuaternion(_q.copy(R.root)); _c.y = Math.max(_c.y, 0); if (_c.lengthSq() < 0.05) _c.set(0, 0, 1);
     if (F) { const f = along(F, t, foot, O[k + 'F']); an.lerp(_a.set(f[0], f[1], f[2]), w); R['ankle' + k].slerp(turn([f[4], f[3], 0], 1, _q), w); if (Math.abs(f[5]) + Math.abs(f[6]) + Math.abs(f[7]) > 0.01) _c.set(f[5], f[6], f[7]); }
-    const hp = P['hip' + k].copy(g.hip).applyQuaternion(R.root).add(P.root), foot0 = _d.copy(an); rig._limb(hp, foot0, _c, g.l1, g.l2, P['knee' + k], g.b1, g.b2, R['hip' + k], R['knee' + k], -1); rig._pos('ankle' + k); R['ball' + k].copy(R['ankle' + k]); for (const n of ['hip', 'knee', 'ankle', 'ball']) rig._put(n + k);
+    if (floor !== null) an.y += footUp(R['ankle' + k], an.y, g, M.toe ||= v3().subVectors(r.toeL.p, r.ballL.p).setX(0), floor) * w;
+    const hp = P['hip' + k].copy(g.hip).applyQuaternion(R.root).add(P.root), leg = () => rig._limb(hp, _d.copy(an), _c, g.l1, g.l2, P['knee' + k], g.b1, g.b2, R['hip' + k], R['knee' + k], -1); leg(); if (floor !== null && P['knee' + k].y < floor + KNEE - 0.002) { kneeUp(hp, an, g, floor, sg); leg(); }
+    rig._pos('ankle' + k); toes(rig, k, floor); rig._pos('ball' + k); for (const n of ['hip', 'knee', 'ankle', 'ball']) rig._put(n + k);
   }
   // the gun is carried by the chest unless a hand has it
   const G = rig.gunRoot, own = rig._own ||= { p: v3(), q: new THREE.Quaternion() }; _q.copy(R.chest).multiply(chest0); own.p.copy(G.position).sub(chestP).applyQuaternion(_q).add(P.chest); own.q.copy(G.quaternion).premultiply(_q);

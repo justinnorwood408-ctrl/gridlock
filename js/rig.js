@@ -13,7 +13,7 @@ const JOINT = /^(root|spine[12]|chest|neck[12]|head|jaw|headTop|(hip|knee|ankle|
 const MORPHS = ['blink', 'wide', 'squint', 'browUp', 'browDown', 'jawOpen', 'smile', 'frown', 'sneer', 'stretch'];
 
 // scratch values, reused every call
-const a = v3(), b = v3(), c = v3(), d = v3(), e = v3(), h = v3(), t1 = v3(), t2 = v3(), q1 = Q(), q2 = Q(), q3 = Q(), m1 = new THREE.Matrix4();
+const a = v3(), b = v3(), c = v3(), d = v3(), e = v3(), h = v3(), t1 = v3(), t2 = v3(), q1 = Q(), q2 = Q(), q3 = Q(), qf = Q(), m1 = new THREE.Matrix4();
 
 /** Rotation whose Y axis is `dir` and whose X axis is as close to `hinge` as possible. */
 function basis(dir, hinge, out) { e.copy(hinge).addScaledVector(dir, -hinge.dot(dir)).normalize(); h.crossVectors(e, dir); m1.makeBasis(e, dir, h); return out.setFromRotationMatrix(m1); }
@@ -125,7 +125,7 @@ export class Rig {
     const breathe = Math.sin(this.air) * (1 - run * 0.4) * (1 + 1.3 * tense), still0 = (1 - amt) * (1 - aim * 0.6), wt = this.shift * still0;
 
     // --- pelvis
-    const bobW = -0.018 * G.bounce * Math.cos(2 * w2 * (ph - 0.06)), bobR = -0.042 * Math.cos(2 * w2 * (ph - 0.19)), kn = this.kneel, crDrop = 0.36 * crouch + 0.3 * cower + 0.425 * kn + (0.17 * duck + 0.05 * hunch + 0.012 * tense) * (1 - kn);
+    const bobW = -0.018 * G.bounce * Math.cos(2 * w2 * (ph - 0.06)), bobR = -0.042 * Math.cos(2 * w2 * (ph - 0.19)), kn = this.kneel, crDrop = 0.36 * crouch + 0.3 * cower + 0.402 * kn + (0.17 * duck + 0.05 * hunch + 0.012 * tense) * (1 - kn);
     // a bad leg: he sinks when it carries him, and gets off it quickly
     const sink = move * (LM.L * Math.max(0, Math.cos(w2 * (ph - 0.27))) + LM.R * Math.max(0, Math.cos(w2 * (ph - 0.77))));
     const drop = 0.022 + 0.018 * move + 0.035 * run + 0.03 * aim + crDrop + 0.055 * sink + 0.012 * Math.abs(wt) - lerp(bobW, bobR, run) * amt; this.drop = damp(this.drop, Math.max(0, -Math.min(this.gdy.L, this.gdy.R)), 12, dt);
@@ -146,15 +146,15 @@ export class Rig {
       const loose = clamp(-wt * sg, 0, 1), wide = (0.115 + 0.035 * aim + 0.05 * crouch + 0.03 * cower) * G.wide + 0.035 * loose + 0.03 * duck, still = 1 - move, sx = sg * lerp(wide, lerp(0.095, 0.06, run), move), sz = sg * (0.03 + 0.12 * aim + 0.16 * crouch) * still + 0.07 * loose * still; const bad = LM[k]; if (bad > 0.01) { lift *= 1 - 0.62 * bad; pitch *= 1 - 0.65 * bad; along *= 1 - 0.25 * bad; }
       if (move < 0.98) { lift *= Math.max(move, turn * 0.9); pitch *= move; }
       const fy = this.hipYaw * 0.8 + sg * (0.13 * still + 0.05 + G.toe + 0.22 * loose + 0.1 * bad) - blade * 0.5 * still, mv = along * move; a.set(sx + dx * mv, 0, sz + dz * mv); if (dz < -0.25) pitch *= 0.4;
-      if (s.ground && dt > 0) this.gdy[k] = damp(this.gdy[k], s.ground(a), 16, dt); else if (!s.ground) this.gdy[k] = 0; a.y = this.gdy[k] + lift; if (kn > 0.001) { a.z = lerp(a.z, -0.5, kn); a.y += 0.05 * kn + 0.05 * Math.sin(kn * Math.PI); pitch = lerp(pitch, 78 * DEG, kn); }
+      if (s.ground && dt > 0) this.gdy[k] = damp(this.gdy[k], s.ground(a), 16, dt); else if (!s.ground) this.gdy[k] = 0; a.y = this.gdy[k] + lift; if (kn > 0.001) { a.z = lerp(a.z, -0.5, kn); a.y += 0.05 * Math.sin(kn * Math.PI); pitch = lerp(pitch, 74 * DEG, kn); }
       // foot: roll over the ball at the back, over the heel at the front
-      q1.setFromAxisAngle(Y, fy); q2.setFromAxisAngle(X, pitch); const RF = R['ankle' + k].multiplyQuaternions(q1, q2); const an = P['ankle' + k];
+      q1.setFromAxisAngle(Y, fy * (1 - 0.6 * kn)); qf.copy(q1); q2.setFromAxisAngle(X, pitch); const RF = R['ankle' + k].multiplyQuaternions(q1, q2); const an = P['ankle' + k];
       if (pitch > 0) { b.copy(g.ball).applyQuaternion(q1); an.copy(a); an.y += M.rest['ankle' + k].p.y; an.add(b); b.copy(g.ball).applyQuaternion(RF); an.sub(b); } else { b.set(0, -0.076, -0.055).applyQuaternion(q1); an.copy(a); an.y += M.rest['ankle' + k].p.y; an.add(b); b.set(0, -0.076, -0.055).applyQuaternion(RF); an.sub(b); }
       an.z -= 0.012;
-      const hp = P['hip' + k].copy(g.hip).applyQuaternion(R.root).add(P.root); c.set(Math.sin(fy + sg * (0.06 + 0.2 * crouch + 0.1 * cower)), 0, Math.cos(fy + sg * (0.06 + 0.2 * crouch + 0.1 * cower)));
+      const hp = P['hip' + k].copy(g.hip).applyQuaternion(R.root).add(P.root); { const out = (fy + sg * (0.06 + 0.2 * crouch + 0.1 * cower)) * (1 - 0.6 * kn); c.set(Math.sin(out), 0, Math.cos(out)); }
       this._limb(hp, an, c, g.l1, g.l2, P['knee' + k], g.b1, g.b2, R['hip' + k], R['knee' + k], -1); an.copy(P['knee' + k]).addScaledVector(d, g.l2);
       this._put('hip' + k); this._put('knee' + k); this._put('ankle' + k);
-      R['ball' + k].copy(RF); if (pitch > 0 && toeFlat) R['ball' + k].slerp(q1, 0.85 * move); this._put('ball' + k);
+      R['ball' + k].copy(RF); { const flat = Math.max(pitch > 0 && toeFlat ? 0.85 * move : 0, 0.94 * kn); if (flat > 0.001) R['ball' + k].slerp(qf, flat); } this._pos('ball' + k); this._put('ball' + k);   /* the toes stay flat on the ground while the heel comes up */
     }
 
     // --- spine and head

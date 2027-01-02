@@ -23,7 +23,7 @@ class Person {
   }
   step(dt) { const n = this.n; if (!n || n.disposed) return; n.prev.copy(n.pos); n.prevYaw = n.yaw; n.vel.set(0, 0, 0); n.speedNow = 0; n.grounded = true; n.painT = 0; if (this.stay) return; const p = game.player.pos; let w = Math.atan2(p.x - n.pos.x, p.z - n.pos.z) - n.yaw; w = Math.atan2(Math.sin(w), Math.cos(w)); if (Math.abs(w) > 0.12) n.yaw += w * Math.min(1, dt * 4); }
   frame(dt) { this.t += dt; this.talk = Math.max(0, this.talk - dt); this.w = damp(this.w, this.talk > 0 || this.busy ? 1 : 0, 5, dt); if (this.n) this.n.mouth = this.talk > 0.15 ? 0.3 + 0.35 * Math.abs(Math.sin(this.t * 13) * Math.sin(this.t * 5.3)) : 0; }
-  pose(n) { if (this.w > 0.01) perform(n.rig, CLIPS[this.play], this.t, smoothstep(this.w, 0, 1)); }
+  pose(n) { if (this.w > 0.01) perform(n.rig, CLIPS[this.play], this.t, smoothstep(this.w, 0, 1), 0); }
   free() { const n = this.n; if (!n) return; n.tk = null; if (!n.disposed && !n.gone) { delete n.hurt; n.remove(); } }
 }
 

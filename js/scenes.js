@@ -33,13 +33,14 @@ export const SCENES = {
     score: [[0.4, 'low', -12, 0.4], [7, 'low', -8, 0.36], [14, 'low', -10, 0.4], [21, 'low', -12, 0.42], [2.2, 'key', 12, 0.3], [3.4, 'key', 15, 0.24], [4.6, 'key', 19, 0.26], [10.8, 'key', 7, 0.3], [12, 'key', 10, 0.24], [17.4, 'key', 3, 0.3], [18.6, 'key', 0, 0.3], [24, 'key', -5, 0.34]],
     shots: [
       { t: 6.0, cam: [[-0.05, 2.2, 0.5], [0, 7.5, 0.45]], look: [[-0.05, 0, 0.42], [0, 0, 0.42]], fov: [44, 44], hand: 0.1, white: [2.6, 0], do: [[0.2, 'sound', 'body', 0.5], [2.8, 'card', 'THE GRID', 'Somewhere else', 3.2]] },
-      { t: 6.2, cam: [[2.5, 0.5, 1.7], [2.15, 0.95, 1.4]], look: ['me.chest'], up: 0.04, fov: [44, 40], focus: 'me.chest', hand: 0.4, do: [[0, 'me', 'play', 'wake', 2.0], [0.4, 'say', 'ow'], [2.2, 'sound', 'stepConcrete', 0.3], [3.4, 'sound', 'stepConcrete', 0.35], [5.0, 'sound', 'cloth', 0.6]] },
+      { t: 6.2, cam: [[2.5, 0.5, 1.7], [2.15, 0.95, 1.4]], look: ['me.chest'], up: 0.04, fov: [44, 40], focus: 'me.chest', hand: 0.4, do: [[0, 'me', 'play', 'comes', 0], [0.4, 'say', 'ow'], [1.2, 'sound', 'stepConcrete', 0.3], [3.4, 'sound', 'stepConcrete', 0.35], [5.0, 'sound', 'cloth', 0.6]] },
       { t: 4.2, cam: [[-0.44, 1.14, 0.66], [-0.34, 1.12, 0.56]], look: [[0, 0.77, 0.04], [0, 0.78, 0.04]], fov: [44, 38], focus: [0.78, 0.68], hand: 0.35, do: [[0, 'me', 'play', 'hands', 0.1], [0.9, 'say', 'hands'], [2.7, 'sound', 'cloth', 0.35]] },
       { t: 6.6, cam: [[-1.35, 0.75, -2.3], [-1.0, 1.75, -2.5]], look: [[0.1, 0.6, 1.2], [0.4, 2.6, 9]], fov: [52, 58], focus: [2.6, 75], hand: 0.4, do: [[0, 'me', 'play', 'rise', 0.2], [1.0, 'gun', 'release', 0.3], [2.5, 'sound', 'stepConcrete', 0.35], [4.2, 'sound', 'stepConcrete', 0.35], [3.5, 'say', 'inside']] },
       { t: 5.0, cam: [[0.66, 1.44, 1.3], [0.46, 1.4, 0.95]], look: ['me.chest'], up: 0.12, fov: [36, 30], focus: 'me.chest', hand: 0.3, do: [[0, 'me', 'stand'], [0.2, 'say', 'hello'], [2.8, 'me', 'play', 'record', 0], [3.95, 'sound', 'select', 0.5], [4.0, 'sound', 'beep', 0.35]] },
     ],
   },
   waking: {
+    soft: true,      // deep snow: he sinks into it
     cast: { me: { kind: 'me', at: [0, 0], gun: 'fennec', play: 'lie' }, him: { kind: 'bob', at: [6.6, 9.1], turn: 218, show: false, play: 'stare', look: { hat: ['fur', '#a27a52'], scarf: '#b0382c' } } },
     score: [[0.6, 'low', -12, 0.5], [6.5, 'low', -16, 0.5], [13, 'low', -14, 0.45], [20, 'low', -12, 0.5], [27, 'low', -17, 0.5], [34, 'low', -12, 0.55], [41, 'low', -16, 0.5],
       [2.2, 'key', 0, 0.5], [3.4, 'key', 3, 0.36], [4.6, 'key', 7, 0.42], [7.2, 'key', 5, 0.4], [8.4, 'key', 3, 0.3], [11, 'key', -2, 0.4], [15.5, 'key', 0, 0.4], [16.7, 'key', 3, 0.3], [17.9, 'key', 10, 0.36], [21.5, 'key', 8, 0.36], [22.7, 'key', 7, 0.3], [26.5, 'key', 3, 0.36], [29, 'key', -1, 0.42], [31.4, 'key', 0, 0.36], [36, 'key', 12, 0.34], [37.2, 'key', 10, 0.26], [39.4, 'key', 7, 0.3], [43, 'key', 0, 0.4]],
