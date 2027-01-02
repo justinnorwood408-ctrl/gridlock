@@ -8,6 +8,7 @@ import { Lens, BEND, camAmount, widen } from './lens.js';
 import { raw } from './raw.js';
 import { Raid } from './raid.js';
 import { Underfoot } from './underfoot.js';
+import { Night, wantNight } from './night.js';
 import { models, packs, SURFACES, GUN_PACKS } from './guns.js';
 import { loadGun } from './gunlook.js';
 import { loadSpeaker } from './speaker.js';
@@ -83,7 +84,7 @@ function guessTier(gl) {
 function setLevel(name) {
   if (game.xr?.on) name = 'low';                          // VR always runs at the lowest setting
   if (game.lens) game.lens.fresh = true;
-  const Q = game.quality = lite ? { ...LEVELS[name], shadow: 1024, scale: Math.min(0.9, LEVELS[name].scale) } : LEVELS[name]; game.world.thin(name); const S = game.world.sun.shadow; if (S.mapSize.x !== Q.shadow) { S.mapSize.set(Q.shadow, Q.shadow); S.map?.dispose(); S.map = null; }
+  const Q = game.quality = lite ? { ...LEVELS[name], shadow: 1024, scale: Math.min(0.9, LEVELS[name].scale) } : LEVELS[name]; game.world.thin(name); game.night?.fit(); const S = game.world.sun.shadow; if (S.mapSize.x !== Q.shadow) { S.mapSize.set(Q.shadow, Q.shadow); S.map?.dispose(); S.map = null; }
   S.radius = Q.soft; game.probe?.set(Q.probe, Q.pe); game.probe?.apply(); game.world.shadowR = Q.R; game.world.shade(); const c = S.camera; c.left = c.bottom = -Q.R; c.right = c.top = Q.R; c.updateProjectionMatrix(); game.maxBodies = name === 'low' || lite ? 4 : 8; auto.scale = Q.scale; resize();
 }
 function applyQuality() { setLevel(settings.quality === 'auto' ? ORDER[tier] : settings.quality); Object.assign(auto, { n: 0, sum: 0, good: 0, cap: 1, base: 16.7, same: 0 }); }
@@ -117,10 +118,10 @@ async function boot() {
   ui.progress(0.87, 'Building the map…'); await breathe();
 
   camAmount(settings.cam); game.lens = new Lens(renderer); const scene = game.scene = new THREE.Scene(); game.phys = phys; game.quality = LEVELS[settings.quality === 'auto' ? ORDER[tier] : settings.quality] || LEVELS.medium;
-  const world = game.world = new World(scene, phys, renderer); game.fx = new FX(scene, phys); world.build(); texSize = small ? 512 : mid ? 1024 : 2048; await loadMap(settings.map, on);
+  game.night = new Night(scene); const world = game.world = new World(scene, phys, renderer); game.fx = new FX(scene, phys); world.build(); texSize = small ? 512 : mid ? 1024 : 2048; await loadMap(settings.map, on);
   for (const l of [world.sun, world.hemi]) l.layers.enable(1);
   game.camera = new THREE.PerspectiveCamera(59, 16 / 9, 0.05, 900); game.viewCamera = new THREE.PerspectiveCamera(50, 16 / 9, 0.01, 12); game.viewCamera.layers.set(1);
-  game.player = new Player(phys); game.weapon = new Weapon(gun, scene); ui.progress(0.89); await breathe();
+  game.player = new Player(phys); game.weapon = new Weapon(gun, scene); if (world.night) game.weapon.torchReady(); ui.progress(0.89); await breathe();
   const model = new FordModel(ford, gunWorld, gun.scene); game.props = new Props(scene, phys, model.gun, box); game.props.skin(world, map.id !== 'grid'); game.npcs = new Npcs(scene, phys, model); game.npcs.real = map.id !== 'grid'; game.npcs.setMe(meModel(model, meData)); for (const q of [model, game.npcs.bob, game.npcs.me]) q.flesh = makeFlesh(q); game.deathcam = new DeathCam(); game.takedown = new Takedown(scene, knife); game.cine = new Cine(); game.story = new Story(); game.raid = new Raid(); game.under = new Underfoot(scene); game.stress = new Stress(); game.mine = new MyVoice(); game.shock = new Shock(scene); game.moves = new Moves(scene); game.trial = new Trial(scene); game.music = new Music(); game.tools = new Tools(scene); game.shop = new Shop(scene); game.heavy = new Heavy(scene); game.rush = new Rush(scene); game.probe = new Probe(renderer, scene); game.scope = new Scope(renderer); world.setTheme(settings.theme);
   world.update(0, game.player.pos); applyQuality(); phys.step(); ui.progress(0.89, 'Teaching everyone the map…'); await breathe();
   for (let k = 0; k < 1; ui.progress(0.89 + 0.03 * k), await breathe()) k = game.npcs.nav.work(40);
@@ -146,7 +147,7 @@ let texSize = 2048;
 async function loadMap(id, on) { try { await game.world.load(id, on, texSize); } catch (e) { console.error(e); if (id === 'grid') throw e; settings.map = 'grid'; saveSettings(); await game.world.load('grid', on, texSize); ui.toast('That map could not be loaded'); } }
 /** Swap the map while the game is running. */
 async function changeMap(id) {
-  if (id === map.id || mode === 'load' || mode === 'fail' || !MAPS[id]) return; const first = !game.started; if (!game.story.loading) { next = null; game.story.stop(); } game.raid.stop(); game.xr?.on && game.xr.leave(); mode = 'load'; freeMouse(); game.trial?.stop(true); input.clear(); settings.map = id; saveSettings(); ui.loading('Building ' + MAPS[id].name + '…'); await breathe(); await breathe();
+  if ((id === map.id && !!map.night === wantNight()) || mode === 'load' || mode === 'fail' || !MAPS[id]) return; const first = !game.started; if (!game.story.loading) { next = null; game.story.stop(); } game.raid.stop(); game.xr?.on && game.xr.leave(); mode = 'load'; freeMouse(); game.trial?.stop(true); input.clear(); settings.map = id; saveSettings(); ui.loading(id === map.id ? (wantNight() ? 'Night falls over ' : 'The sun comes up over ') + MAPS[id].name + '…' : 'Building ' + MAPS[id].name + (wantNight() ? ' by night…' : '…')); await breathe(); await breathe();
   try {
     let got = 0; const need = MAPS[id].bytes || 1; stopWaves(true); game.takedown.stop(); game.deathcam.stop(); game.voice.clear(); game.tools.drop(); game.shop.clear(); game.heavy.clear(); game.npcs.clear(); game.npcs.respawns.length = 0; for (const n of game.npcs.list) n.dispose(); game.npcs.list = []; game.props.clear(); game.props.clearBlocks(); game.world.panes?.mend(); game.world.doors?.mend(); game.world.cars?.mend(); game.fx.leaks.length = 0; game.fx.marks.clear(); game.fx.blasts.clear(); game.fx.casings.clear(); game.fx.gore.clear(); game.tools.undoList.length = 0;
     if (lite) await freeKits(); await loadMap(id, n => { got += n; ui.progress(Math.min(1, got / need) * 0.6); }); { const was = !!game.props.real, real = map.id !== 'grid'; game.props.skin(game.world, real); game.npcs.real = real; if (was !== real && ui.thumbs) { if (game.xr?.on) stale = !stale; else { await makeThumbs(renderer, game.world, null, ui.thumbs); ui.repaint(); } } } ui.progress(0.62); await breathe(); game.phys.step(); game.player.spawn(); game.weapon.reset(); game.world.update(0, game.player.pos); game.npcs.nav = new Nav(game.phys); for (let k = 0; k < 1; ui.progress(0.62 + 0.3 * k), await breathe()) k = game.npcs.nav.work(40); game.npcs.nav.flood(map.spawn);
@@ -190,7 +191,7 @@ function respawn() { game.takedown.stop(); game.deathcam.stop(); game.player.spa
 
 game.noise = (pos, r, by) => { for (const f of game.world?.flocks || []) f.scare(pos, Math.min(60, r)); if (mode === 'play' || mode === 'menu' || mode === 'buy') game.npcs.noise(pos, r, by); };
 game.explode = (c, R, dmg, power, by) => {
-  game.fx.explode(c, R); game.shock?.blast(c, R, power); game.npcs.blast(c, R, dmg, power, by); game.props.blast(c, R, power); game.world.panes?.blast(c, R * 1.35, by); game.world.doors?.blast(c, R * 1.1, power); game.world.cars?.blast(c, R, power, by); const p = game.player, m = p.center, d = m.distanceTo(c); if (d < R && !p.dead) { const k = 1 - d / R; p.damage(dmg * 0.62 * k, c, 'blast'); p.impulse(_b.copy(m).sub(c).normalize().multiplyScalar(power * k * 0.8).add(v3(0, power * k * 0.35, 0))); } game.noise(c, 40, by || p);
+  game.fx.explode(c, R); game.shock?.blast(c, R, power); game.npcs.blast(c, R, dmg, power, by); game.props.blast(c, R, power); game.world.panes?.blast(c, R * 1.35, by); game.world.doors?.blast(c, R * 1.1, power); game.world.cars?.blast(c, R, power, by); game.night.blast(c, R); const p = game.player, m = p.center, d = m.distanceTo(c); if (d < R && !p.dead) { const k = 1 - d / R; p.damage(dmg * 0.62 * k, c, 'blast'); p.impulse(_b.copy(m).sub(c).normalize().multiplyScalar(power * k * 0.8).add(v3(0, power * k * 0.35, 0))); } game.noise(c, 40, by || p);
 };
 
 // ---------------------------------------------------------------- modes and controls
@@ -198,16 +199,21 @@ let asking = false, next = null;                          // next: the chapter t
 /** Into the story: the right map first, with nobody on it, then the opening scene. */
 async function playStory(i, film = true) {
   const C = CHAPTERS[i]; if (!C || mode === 'fail' || mode === 'load' || asking) return; ui.storyPage(false);
-  if (game.xr?.on) { if (map.id !== C.map) { game.story.stop(); game.story.loading = true; try { await changeMap(C.map); } finally { game.story.loading = false; } if (map.id !== C.map || !game.xr.on || mode === 'fail') return; } if (game.player.dead) respawn(); resetWorld(false); game.started = true; game.story.start(i, film); return; }
+  const away = map.id !== C.map || !!map.night;      // the story has its own time of day
+  if (game.xr?.on) { if (away) { game.story.stop(); game.story.loading = true; try { await changeMap(C.map); } finally { game.story.loading = false; } if (map.id !== C.map || !game.xr.on || mode === 'fail') return; } if (game.player.dead) respawn(); resetWorld(false); game.started = true; game.story.start(i, film); return; }
   // the click that starts it has to come after the loading: only then may the game take the mouse
-  if (map.id !== C.map) { game.story.stop(); game.story.loading = true; try { await changeMap(C.map); } finally { game.story.loading = false; } if (map.id !== C.map || mode === 'fail') return; next = [i, film]; ui.chapter(i, C); return; }
+  if (away) { game.story.stop(); game.story.loading = true; try { await changeMap(C.map); } finally { game.story.loading = false; } if (map.id !== C.map || mode === 'fail') return; next = [i, film]; ui.chapter(i, C); return; }
   asking = true; game.audio.start(); game.voice.start(); game.audio.suspend(false); const ok = await lockMouse(); asking = false; if (mode === 'fail') return; if (!ok) { next = [i, film]; ui.chapter(i, C); $lead('Click Begin once more so the game can take the mouse.'); return; }
   next = null; ui.fullscreen(); if (game.player.dead) respawn(); resetWorld(false); game.started = true; intro = 0; if (mode === 'play') mode = 'pause'; enter(false); game.story.start(i, film);
 }
 /** Out of the story, back to the open map with everybody on it. */
-function leaveStory() { game.story.stop(); resetWorld(); if (mode === 'pause') { ui.show('pause'); render(); } }
+function leaveStory() { game.story.stop(); resetWorld(); if (mode === 'pause') { ui.show('pause'); render(); } dusk(); }
+/** Day or night: the map is built again with the other light. */
+function nightfall(on) { settings.night = !!on; saveSettings(); ui.sync(); if (game.story.on || next) { ui.toast('The story keeps its own time of day'); return; } return dusk(); }
+/** After a story, or a new wish: bring the map to the time of day you picked. */
+function dusk() { if (!!map.night !== wantNight()) return changeMap(map.id); }
 game.storyOver = i => {                                 // a chapter is finished: straight on to the next one, or back to the open map after the last
-  const n = i + 1; document.getElementById('dark').style.opacity = 0; if (n < CHAPTERS.length) { if (game.xr?.on) { game.story.stop(); playStory(n, true); return; } pause(); game.story.stop(); if (map.id === CHAPTERS[n].map) { next = [n, true]; ui.chapter(n, CHAPTERS[n]); } else playStory(n, true); return; } game.story.stop(); resetWorld(); if (game.xr?.on) { game.xr.signs.show('story'); return; } pause(); ui.storyPage(true); };
+  const n = i + 1; document.getElementById('dark').style.opacity = 0; if (n < CHAPTERS.length) { if (game.xr?.on) { game.story.stop(); playStory(n, true); return; } pause(); game.story.stop(); if (map.id === CHAPTERS[n].map) { next = [n, true]; ui.chapter(n, CHAPTERS[n]); } else playStory(n, true); return; } game.story.stop(); resetWorld(); if (game.xr?.on) { game.xr.signs.show('story'); return; } pause(); ui.storyPage(true); dusk(); };
 async function play() {
   if (next) return playStory(...next); if (mode === 'fail' || asking) return; asking = true; game.audio.start(); game.voice.start(); game.audio.suspend(false); const first = !game.started, b = document.getElementById('play'), label = b.textContent, wait = setTimeout(() => { b.textContent = 'One moment…'; }, 250);
   const ok = await lockMouse(); asking = false; clearTimeout(wait); b.textContent = label; if (mode === 'fail') return; if (!ok) { $lead(`Click ${label} once more so the game can take the mouse.`); return; }
@@ -258,7 +264,7 @@ function wireInput() {
   canvas.addEventListener('mousedown', () => { const ph = game.weapon.phone; if (mode === 'menu' && ph.look >= 0) { ph.look = Math.max(ph.look, 4.4); return; } if (mode === 'menu' || mode === 'buy') closeMenu(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 }
 const actions = {
-  story: playStory, leaveStory, playRaid, house: startRaid, endRaid, raid() { if (game.raid.on && game.raid.on.state !== 'over') { endRaid(); ui.toast('Raid over'); } else startRaid(); if (mode === 'menu') closeMenu(); }, play, pause, map: changeMap, respawn() { if (mode === 'menu') closeMenu(); game.heavy.clear(); game.takedown.stop(); game.deathcam.stop(); game.tools.drop(); if (game.raid.on) { startRaid(game.raid.on.k); return; } game.player.spawn(); if (game.story.on) game.story.respawn(); game.lens.fresh = true; ui.toast('Back at the start'); }, closeBuy: () => closeMenu(), shop() { if (mode !== 'menu') return; board = 'buy'; mode = 'buy'; ui.show('buy'); game.audio.ui('click'); }, songs: () => openSongs(), buy: () => (mode === 'buy' ? closeMenu() : openBuy()), menu: () => (mode === 'menu' ? closeMenu() : openMenu()), spawn(item) { game.tools.spawn(item); if (item.cat === 'block') closeMenu(); }, waves() { waves.on ? stopWaves() : startWaves(); if (mode === 'menu') closeMenu(); }, run() { if (game.trial.on && game.trial.on.state !== 'done') game.trial.stop(); else run(); if (mode === 'menu') closeMenu(); },
+  story: playStory, leaveStory, playRaid, house: startRaid, endRaid, raid() { if (game.raid.on && game.raid.on.state !== 'over') { endRaid(); ui.toast('Raid over'); } else startRaid(); if (mode === 'menu') closeMenu(); }, play, pause, map: changeMap, night: nightfall, respawn() { if (mode === 'menu') closeMenu(); game.heavy.clear(); game.takedown.stop(); game.deathcam.stop(); game.tools.drop(); if (game.raid.on) { startRaid(game.raid.on.k); return; } game.player.spawn(); if (game.story.on) game.story.respawn(); game.lens.fresh = true; ui.toast('Back at the start'); }, closeBuy: () => closeMenu(), shop() { if (mode !== 'menu') return; board = 'buy'; mode = 'buy'; ui.show('buy'); game.audio.ui('click'); }, songs: () => openSongs(), buy: () => (mode === 'buy' ? closeMenu() : openBuy()), menu: () => (mode === 'menu' ? closeMenu() : openMenu()), spawn(item) { game.tools.spawn(item); if (item.cat === 'block') closeMenu(); }, waves() { waves.on ? stopWaves() : startWaves(); if (mode === 'menu') closeMenu(); }, run() { if (game.trial.on && game.trial.on.state !== 'done') game.trial.stop(); else run(); if (mode === 'menu') closeMenu(); },
   setting(k) { if (k === 'quality') try { localStorage.removeItem('gridlock.light'); } catch { /* private */ } if (k === 'phone') game.weapon?.phone.pick(settings.phone); if (k === 'cam') camAmount(settings.cam); if (k === 'raw') { if (settings.raw && !settings.bodycam) { settings.bodycam = true; saveSettings(); this.setting('bodycam'); } game.lens.fresh = true; if (mode === 'pause') render(); } if (k === 'bodycam') { game.audio?.mic(settings.bodycam); game.player?.rig.reset(); game.lens.fresh = true; document.body.classList.toggle('bodycam', settings.bodycam); } if (k === 'touchSize') game.touch?.css(); if (k === 'volume') game.audio?.volume(settings.volume); if (k === 'quality' && renderer) { applyQuality(); if (mode === 'pause') render(); } if (k === 'theme') game.world.setTheme(settings.theme); },
   option(k) { if (k === 'gravity') { game.phys.world.gravity = { x: 0, y: -12 * game.opts.gravity, z: 0 }; for (const p of [...game.props.list, ...game.props.guns]) p.body.wakeUp(); for (const n of game.npcs.list) n.rag?.list.forEach(r => r.body.wakeUp()); } },
   clear(what) { if (what === 'fords') { stopWaves(true); game.npcs.clear(); } if (what === 'props') game.props.clear(); if (what === 'blocks') game.props.clearBlocks(); if (what === 'blood') game.fx.gore.clear(); if (what === 'all') resetWorld(); ui.toast({ fords: 'Everyone removed', props: 'Props removed', blocks: 'Blocks removed', blood: 'All clean', all: 'Map reset' }[what]); },
@@ -274,7 +280,7 @@ const actions = {
 
 // ---------------------------------------------------------------- the loop
 function step(dt) {
-  game.time += dt; const p = game.player, live = mode !== 'title' && mode !== 'load'; const away = live && (game.heavy.flying || game.trial.held); if (away) input.mute(true); if (live && !game.takedown.on && !game.cine.on && !rushing) p.step(dt); if (away) input.mute(false); if (game.xr?.on && live) game.xr.step(dt); game.npcs.step(dt); if (live) { game.takedown.step(dt); game.cine.step(dt); game.story.step(dt); game.raid.step(dt); game.tools.step(dt); game.shop.step(dt); game.heavy.step(dt); stepWaves(dt); }
+  game.time += dt; const p = game.player, live = mode !== 'title' && mode !== 'load'; const away = live && (game.heavy.flying || game.trial.held); if (away) input.mute(true); if (live && !game.takedown.on && !game.cine.on && !rushing) p.step(dt); if (away) input.mute(false); if (game.xr?.on && live) game.xr.step(dt); game.npcs.step(dt); if (live) { game.takedown.step(dt); game.cine.step(dt); game.story.step(dt); game.raid.step(dt); game.night.step(dt); game.tools.step(dt); game.shop.step(dt); game.heavy.step(dt); stepWaves(dt); }
   game.phys.step(); game.props.step(dt); game.npcs.afterPhysics(dt); game.world.panes?.step(dt); game.world.doors?.step(dt); game.world.cars?.step(dt); if (p.dead && p.deadT > game.deathcam.length) respawn();
 }
 let indoorT = 0, rushing = false, pacc = 0;
@@ -291,7 +297,7 @@ function frame(rdt, title = mode === 'title') {
     if (intro > 0) { intro = Math.max(0, intro - rdt / 0.9); cam.fov = lerp(cam.fov, titleFov(), smoothstep(intro, 0, 1)); cam.updateProjectionMatrix(); }
     if ((indoorT -= rdt) <= 0) { indoorT = 0.25; game.audio.setIndoor(game.phys.ray(p.eyePos(_a), v3(0, 1, 0), 8, GROUP.staticOnly) ? 1 : 0); }
   }
-  game.music.frame(rdt); if (!title) { game.stress?.frame(mode === 'play' ? rdt : 0); game.shock?.frame(mode === 'play' ? dt : 0); game.rush?.frame(rdt); game.moves.frame(me, rdt); game.trial.frame(rdt); game.deathcam.frame(rdt); game.takedown.frame(rdt); raw.frame(rdt); widen(0.15 * raw.k); game.cine.frame(rdt); game.story.frame(rdt); game.raid.frame(rdt); } game.npcs.frame(a, dt); game.under.frame(rdt); game.voice.frame(dt); game.props.frame(a); if (!title) { game.heavy.frame(dt, a); game.tools.frame(rdt, a); game.shop.frame(dt); } game.fx.update(dt); game.world.update(rdt, cam.position); if (film) game.xr.film.frame(rdt); else if (vr) game.xr.update(rdt); if (!title && mode !== 'load') ui.frame(rdt);
+  game.music.frame(rdt); if (!title) { game.stress?.frame(mode === 'play' ? rdt : 0); game.shock?.frame(mode === 'play' ? dt : 0); game.rush?.frame(rdt); game.moves.frame(me, rdt); game.trial.frame(rdt); game.deathcam.frame(rdt); game.takedown.frame(rdt); raw.frame(rdt); widen(0.15 * raw.k); game.cine.frame(rdt); game.story.frame(rdt); game.raid.frame(rdt); } game.npcs.frame(a, dt); game.under.frame(rdt); game.night.frame(rdt); game.voice.frame(dt); game.props.frame(a); if (!title) { game.heavy.frame(dt, a); game.tools.frame(rdt, a); game.shop.frame(dt); } game.fx.update(dt); game.world.update(rdt, cam.position); if (film) game.xr.film.frame(rdt); else if (vr) game.xr.update(rdt); if (!title && mode !== 'load') ui.frame(rdt);
 }
 const titleFov = () => { const f = clamp(33 * (1.75 / game.camera.aspect) ** 0.35, 30, 52) * DEG; return 2 * Math.atan(Math.tan(f / 2) * (settings.bodycam ? 1 + BEND : 1)) / DEG; };
 const _eye = new THREE.Vector3();
@@ -299,7 +305,7 @@ let shown = 0, drawn = 0;                                // drawn: seconds since
 /** The shadows near you have to be drawn for the next picture. */
 function sunlight() { renderer.shadowMap.needsUpdate = true; game.world.close.step(); }
 function render() {
-  game.scene.updateMatrixWorld();                        // once for all the pictures that are taken now
+  renderer.toneMappingExposure = (game.world.t?.exposure ?? 1) * game.night.lift; game.scene.updateMatrixWorld();                        // once for all the pictures that are taken now
   if (game.xr?.on) { const Q = game.quality; renderer.info.reset(); if (shown++ % Q.every === 0) sunlight(); if (game.xr.film.on) { game.xr.film.paint(renderer); drawn = 0; return; } game.xr.paint(drawn); renderer.render(game.scene, game.xr.head); drawn = 0; return; }   // VR: plain, no lens or scope
   const Q = game.quality; renderer.info.reset(); if (shown++ % Q.every === 0) sunlight(); game.probe?.update(game.camera.getWorldPosition(_eye)); game.scope?.draw(game.camera, mode === 'pause' ? 0 : drawn); if (game.cine?.room?.on) game.cine.room.draw(renderer); const L = game.lens, cam2 = L.on; if (cam2) L.begin(); renderer.clear(); renderer.render(game.scene, game.camera); if (cam2) L.occlude(game.camera); renderer.clearDepth(); if (game.weapon.root.visible) renderer.render(game.scene, game.viewCamera); if (cam2) L.end(game.camera, mode === 'pause' ? 0 : drawn); drawn = 0;
 }

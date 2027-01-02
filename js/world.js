@@ -3,6 +3,8 @@ import { buildBars } from './bars.js';
 import { gunShine } from './guns.js';
 import { THREE, game, clamp, damp, lite } from './core.js';
 import { air, FarShadow, seeSky, useSky, useLamps } from './light.js';
+import { nightly, wantNight, masts } from './night.js';
+import { halos } from './snow.js';
 import { Sky } from './sky.js';
 import { Surfaces, surfaceMaterial } from './surfaces.js';
 import { tide } from './water.js';
@@ -210,6 +212,7 @@ const THEMES = {
   // only on the trench map: broken storm clouds, smoke, a tired sun behind it all
   ash: { sun: ['#ffe8c8', 2.3, sunAt(128, 30)], hemi: ['#d3d6d8', '#3a3632', 0.05], env: 1.35, gun: 1.6, mul: '#ffffff', mono: 0.2, glow: 0, tint: '#ffffff', line: 0.3, exposure: 1.0, air: { pano: 'storm', top: [0.3, 0.34, 0.4], hor: [0.62, 0.6, 0.55], gnd: [0.11, 0.095, 0.075], lit: 0.7, amb: 0.95, disc: 0.5, show: 0.62, haze: 0.1, fog: [0.013, 0.22, -1.5, 0.92], hz: [0.0075, 10, 0.75, 4], fogC: [0.33, 0.325, 0.3], fogS: [0.72, 0.62, 0.46], wet: 1 , rays: 0.35 }, grade: { hard: 0.28, col: 0.8, lift: 0.012, lo: [1.0, 1.0, 0.98], hi: [1.03, 1.0, 0.94] } },
 };
+for (const k of ['lab', 'suburb', 'town', 'mist', 'snow', 'ash']) THEMES[k + '-night'] = nightly(THEMES[k], k);
 export const THEME_NAMES = { lab: 'Lab', sunset: 'Sunset', blackout: 'Blackout', blueprint: 'Blueprint', grim: 'Grim' };
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -224,9 +227,9 @@ export class World {
   /** A material from surfaces.js: mud, boards, brick and so on. The same name and options give the same material. */
   mat(name, o = {}) { const k = 'surf:' + name + JSON.stringify(o); if (!this.mats.has(k)) { const m = surfaceMaterial(this.surf, name, o); m.userData.base = m.color.clone(); this.mats.set(k, m); } return this.mats.get(k); }
   /** A lamp. Only the few nearest to you really shine (see _lamps); the rest just glow. o: color, power, range, flicker (0 to 1). */
-  lamp(x, y, z, o = {}) { const l = { x, y, z, color: new THREE.Color(o.color || '#ffb46b'), power: o.power ?? 3, range: o.range ?? 7, flicker: o.flicker || 0, bake: !!o.bake, off: !!o.bake, k: 0, r: Math.random() * 99 }; this.lamps.push(l); return l; }
+  lamp(x, y, z, o = {}) { const l = { x, y, z, color: new THREE.Color(o.color || '#ffb46b'), power: o.power ?? 3, range: o.range ?? 7, rad: o.rad ?? 0.42, flicker: o.flicker || 0, bake: !!o.bake, off: !!o.bake, k: 0, r: Math.random() * 99 }; if (this.night && !l.bake && l.flicker < 0.5) { l.bake = l.off = true; l.power *= 1.5; l.range *= 1.15; } if (this.night && o.halo) { l.halo = this.halos.length; this.halos.push([x, y, z, o.halo]); } this.lamps.push(l); return l; }
   /** A handful of real lights that move to the lamps nearest to you, fading over. */
-  _bulbs() { const n = { low: 2, medium: 3, high: 5, ultra: 6 }[game.quality?.name] ?? 4; this.bulbs = []; if (!this.lamps.length) return; for (let i = 0; i < Math.min(n, this.lamps.length); i++) { const L = new THREE.PointLight('#fff', 0, 8, 1.05); L.layers.enable(1); this.put(L); this.bulbs.push({ L, at: null, k: 0 }); } }
+  _bulbs() { const n = { low: 2, medium: 3, high: 5, ultra: 6 }[game.quality?.name] ?? 4; this.bulbs = []; const free = this.lamps.filter(l => !l.bake).length; if (!free) return; for (let i = 0; i < Math.min(n, free); i++) { const L = new THREE.PointLight('#fff', 0, 8, 1.05); L.layers.enable(1); this.put(L); this.bulbs.push({ L, at: null, k: 0 }); } }
   _lamps(dt, c) {
     const B = this.bulbs; if (!B?.length) return; if ((this.lampT = (this.lampT || 0) - dt) <= 0) { this.lampT = 0.3; for (const l of this.lamps) l.d = (l.x - c.x) ** 2 + (l.y - c.y) ** 2 * 3 + (l.z - c.z) ** 2 - l.range * l.range * 0.5; this.near = this.lamps.filter(l => !l.bake).sort((a, b) => a.d - b.d).slice(0, B.length); }
     const want = this.near || []; for (const b of B) { const keep = b.at && want.includes(b.at) && !b.at.off; b.k = clamp(b.k + (keep ? 5 : -7) * dt, 0, 1); if (!keep && b.k <= 0) { b.at = want.find(l => !l.off && !B.some(q => q.at === l)) || null; if (b.at) { b.L.position.set(b.at.x, b.at.y, b.at.z); b.L.color.copy(b.at.color); b.L.distance = b.at.range; } } const l = b.at; b.L.intensity = l ? l.power * b.k * b.k * (3 - 2 * b.k) * (l.flicker ? 1 - l.flicker * (0.5 + 0.5 * Math.sin(this.time * 9 + l.r) * Math.sin(this.time * 23.7 + l.r * 3)) * 0.7 : 1) : 0; }
@@ -239,12 +242,12 @@ export class World {
 
   /** Take the old map away and build another. */
   async load(id, on, maxTex) {
-    const D = MAPS[id] || MAPS.grid, P = this.phys; this.maxTex = maxTex; this.soft = []; this.lamps = []; this.bulbs = []; this.near = null; for (const d of this.doors?.list || []) P.removeBody(d.body); this.doors = this.panes = this.cars = this.places = null; this.leaves = []; if (lite) { for (const [k, m] of this.mats) if (k.startsWith?.('surf:')) { m.dispose(); this.mats.delete(k); } this.surf.free(); } this.flocks = []; useSky(this.seen = null); this.shadows.lost(); this.above.lost(); this.close.reset(); see.lost(); this.crowds = [];
+    const D = MAPS[id] || MAPS.grid, P = this.phys; this.maxTex = maxTex; this.night = wantNight(); this.flares = id === 'trench'; this.halos = []; this.soft = []; this.lamps = []; this.bulbs = []; this.near = null; for (const d of this.doors?.list || []) P.removeBody(d.body); this.doors = this.panes = this.cars = this.places = null; this.leaves = []; if (lite) { for (const [k, m] of this.mats) if (k.startsWith?.('surf:')) { m.dispose(); this.mats.delete(k); } this.surf.free(); } this.flocks = []; useSky(this.seen = null); this.shadows.lost(); this.above.lost(); this.close.reset(); see.lost(); this.crowds = [];
     this._forget(); this.group.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !o.userData.keep) o.geometry.dispose(); }); this.group.clear(); P.resetFixed(); for (const p of this.pads) p.mesh.removeFromParent(); this.pads = []; this.fieldU = null;
-    for (const k in map) delete map[k]; Object.assign(map, D, { pads: [], id: MAPS[id] ? id : 'grid' }); const L = this.layout = D.layout(), f = this.faces = new FaceBuilder(); this._grid(L, f);
+    for (const k in map) delete map[k]; Object.assign(map, D, { pads: [], id: MAPS[id] ? id : 'grid', night: this.night }); const L = this.layout = D.layout(), f = this.faces = new FaceBuilder(); this._grid(L, f);
     let ao = null; if (D.ao) try { const j = await (await fetch('assets/map-ao.json')).json(); if (j.count === f.count) ao = Uint8Array.from(atob(j.ao), c => c.charCodeAt(0)); else console.warn('map-ao.json does not match the map; run tools/bake-ao'); } catch { /* the map still works without baked shading */ }
     map.indoor = L.rooms ? [...D.indoor, ...L.rooms] : D.indoor; map.tall = L.tall; this._pieces(f, f.build(ao)); if (D.outer) this._outer();
-    await D.build?.(this, on); P.made = null; if (this.leaves.length) this.doors = new Doors(this, this.leaves); this._bulbs(); document.body.classList.toggle('nostalgic', !!D.nostalgic); this._labels(L.labels); P.step(); this.bars = buildBars(this, MAPS[id] ? id : 'grid'); map.pads = this._pads([...D.pads, ...this.bars.pads]); see.build(this); this.thin(game.quality?.name); { const n = THEMES[this._key(this.theme || 'lab')].air.pano, p = await this.air.load(n); if (p) this.clouds[n] = p; } this.setTheme(this.theme || 'lab'); await this._daylight(D); this._edge(D);
+    await D.build?.(this, on); P.made = null; if (this.leaves.length) this.doors = new Doors(this, this.leaves); this._bulbs(); document.body.classList.toggle('nostalgic', !!D.nostalgic); this._labels(L.labels); P.step(); this.bars = buildBars(this, MAPS[id] ? id : 'grid'); if (this.night && D.outer) masts(this, map); if (this.night) { for (const f of this.flocks) for (const m of f.m) m.visible = false; this.flocks = []; } /* birds sleep at night */ game.night?.make(this); this.rings = this.halos.length ? halos(this, this.halos, [1, 0.66, 0.34], 0.5) : null; map.pads = this._pads([...D.pads, ...this.bars.pads]); see.build(this); this.thin(game.quality?.name); { const n = THEMES[this._key(this.theme || 'lab')].air.pano, p = await this.air.load(n); if (p) this.clouds[n] = p; } this.setTheme(this.theme || 'lab'); await this._daylight(D); this._edge(D);
   }
   /** The old map's own pictures leave the graphics card. One that is used again later goes back on it by itself. */
   _forget() {
@@ -254,7 +257,7 @@ export class World {
   async _daylight(D) {
     const t = this.t, c = t.air, big = D.half > 100; this.phys.step(); const sky = Math.PI * t.env * (c.top[1] * 0.5 + c.hor[1] * 0.5), sun = t.sun[1] * Math.max(0.25, t.sun[2][1]), all = sky + sun;
     try { this.seen = await seeSky(this.phys, D.half, { cell: big ? 2 : lite ? 1.5 : 1, y0: D.low ?? (big ? -5 : -1), y1: D.high ?? (big ? 27 : 12) }, { dir: this.sunDir, sun: sun / all, sky: sky / all, back: 1 }, this.soft, () => new Promise(r => setTimeout(r, 0))); } catch (e) { console.warn('daylight', e); this.seen = null; }
-    useSky(this.seen); { const L = this.lamps.filter(l => l.bake); useLamps(this.seen, L, L[0]?.color || '#fff'); } this.bounce = all; this._share(); this.shade();
+    useSky(this.seen); { const L = this.lamps.filter(l => l.bake); useLamps(this.seen, L, this.night && !map.snowy ? '#ffb46a' : L[0]?.color || '#fff', this.night || !lite); air.gVolK.value.z = this.night ? 1 : 0; } this.bounce = all; this._share(); this.shade();
   }
   /** The big picture of all shadows: again after the sun moved or the level changed. */
   shade() { see.everything(() => this._shade()); this.close.reset(); }
@@ -395,7 +398,7 @@ export class World {
     this.air = new Sky(this.renderer); this.sky = this.air.mesh; this.scene.add(this.sky); this.scene.fog = new THREE.Fog('#fff', 60, 220); this.pmrem = new THREE.PMREMGenerator(this.renderer); this.env = {}; this.clouds = {};
   }
   /** Which theme counts: a map can insist on its own, or have a mood of its own as long as the player has not picked a look. */
-  _key(name) { return map.theme && THEMES[map.theme] ? map.theme : map.mood && name === 'lab' ? map.mood : name; }
+  _key(name) { const k = map.theme && THEMES[map.theme] ? map.theme : map.mood && (name === 'lab' || this.night) ? map.mood : name; return !this.night || k === 'blackout' || k === 'blueprint' ? k : THEMES[k + '-night'] ? k + '-night' : 'lab-night'; }
 
   /** Make the reflections again after the graphics were taken away. */
   relight() { this.surf.again(); this.pmrem = new THREE.PMREMGenerator(this.renderer); this.env = {}; this.shadows.lost(); this.above.lost(); this.close.lost(); this.setTheme(this.theme); this.shade(); }

@@ -12,7 +12,7 @@ import { Cinema } from './vrfilm.js';
 
 const Q = () => new THREE.Quaternion(), _a = v3(), _b = v3(), _c = v3(), _d = v3(), _q = Q(), UP = v3(0, 1, 0), EYE = 1.62, LOW = 1.02;
 /** What you can choose, and what it is until you do. */
-export const START = { turn: 30, move: 'stick', way: 'head', tunnel: 'some', hand: 'right', stick: 'left', seat: 'auto', rumble: 1, sticky: false, auto: false, easy: false };
+export const START = { turn: 30, move: 'stick', way: 'head', tunnel: 'some', hand: 'right', stick: 'left', seat: 'auto', rumble: 1, sticky: false, auto: false, easy: false, lamp: true };
 const SMOOTH = 115 * DEG, LEAP = 28;
 
 export class VR {

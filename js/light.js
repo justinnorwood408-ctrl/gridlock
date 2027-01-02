@@ -13,6 +13,7 @@ export const air = {
   gFar: { value: null }, gFarM: { value: new THREE.Matrix4() }, gFarK: { value: V4() },
   gTop: { value: null }, gTopM: { value: new THREE.Matrix4() }, gTopK: { value: V4() },   // the map from straight above: where snow can lie
   gCloud: { value: V4(0.012, 0, 0, 0) },
+  gFlare: { value: new THREE.Color(0, 0, 0) }, gFlareP: { value: V3(0, 40, 0) },         // a flare in the night sky: its light falls where the sky can be seen
   gLamp: { value: null }, gLampC: { value: V3() },   // lamps that always burn: worked out once for the whole map
 };
 
@@ -33,7 +34,7 @@ C.fog_fragment = `#ifdef USE_FOG
     gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(fc, 1.0)).rgb, gFogAmt(fv, fl)); }
 #endif`;
 C.lights_pars_begin += `
-  uniform highp sampler3D gVol, gLamp; uniform vec3 gVolA, gVolB, gBounce, gLampC; uniform vec4 gVolK, gCloud;
+  uniform highp sampler3D gVol, gLamp; uniform vec3 gVolA, gVolB, gBounce, gLampC, gFlare, gFlareP; uniform vec4 gVolK, gCloud;
   vec3 gWorld(vec3 p){ return p * mat3(viewMatrix) + cameraPosition; }
   float airH(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float airN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(airH(i), airH(i + vec2(1.0, 0.0)), f.x), mix(airH(i + vec2(0.0, 1.0)), airH(i + 1.0), f.x), f.y); }
@@ -60,10 +61,15 @@ C.lights_fragment_maps += `
   float gOpen = 1.0;
   if (gVolK.x > 0.0) { vec3 gn = normalize(geometryNormal * mat3(viewMatrix)), gp = gWorld(geometryPosition); vec4 gv = texture(gVol, (gp + gn * gVolK.y - gVolA) * gVolB); float ga = gv.b; vec3 gb = vec3(gv.r * 2.0 - 1.0, 0.0, gv.g * 2.0 - 1.0); float gm = ga * (1.0 - 0.5 * ga); gb.y = sqrt(max(0.0, gm * gm - dot(gb.xz, gb.xz)));
     gOpen = mix(1.0, clamp((0.5 * ga + dot(gn, gb) + 0.05) / (0.55 + 0.5 * gn.y), 0.0, 1.0), gVolK.x); irradiance = irradiance * gOpen + gBounce * gv.a * (1.0 - 0.35 * gn.y) * gVolK.x;
+    if (gFlare.r > 0.0) { vec3 fd = gFlareP - gp; float fl = length(fd); irradiance += gFlare * gOpen * (0.16 + max(0.0, dot(gn, fd / fl))) * min(1.0, 900.0 / (fl * fl + 120.0)); }
     #if defined( RE_IndirectSpecular )
       vec3 gr = normalize(reflect(-geometryViewDir, geometryNormal) * mat3(viewMatrix)); float gl = length(gb), gw = 0.14 + material.roughness * 0.4, gs = smoothstep(0.0, 2.0 * gw, dot(gr, gl > 0.02 ? gb / gl : vec3(0.0, 1.0, 0.0)) - (1.0 - ga) + 1.7 * gw), gq = clamp((0.5 * ga + dot(gr, gb) + 0.03) / (0.53 + 0.5 * max(gr.y, -0.5)), 0.0, 1.0); radiance *= mix(1.0, mix(gs, gq, smoothstep(0.1, 0.7, material.roughness)), gVolK.x * 0.96);
     #endif
-    if (gLampC.r > 0.0) { vec4 lq = texture(gLamp, (gp + gn * gVolK.y * 1.2 - gVolA) * gVolB); vec3 ld = vec3(lq.r, lq.a, lq.g) * 2.0 - 1.0; irradiance += gLampC * lq.b * lq.b * (max(0.0, dot(gn, ld)) + 0.3 * max(0.0, 1.0 - length(ld)) + 0.03); }
+    if (gLampC.r > 0.0) { vec4 lq = texture(gLamp, (gp + gn * gVolK.y * 1.2 - gVolA) * gVolB); vec3 ld = vec3(lq.r, lq.a, lq.g) * 2.0 - 1.0; float lb = lq.b * lq.b; irradiance += gLampC * lb * (max(0.0, dot(gn, ld)) + 0.3 * max(0.0, 1.0 - length(ld)) + 0.03);
+    #if defined( STANDARD )
+      if (gVolK.z > 0.0 && lb > 0.0005) { vec3 lv = normalize(mat3(viewMatrix) * ld); float ln = dot(geometryNormal, lv); if (ln > 0.0) reflectedLight.directSpecular += gLampC * lb * ln * gVolK.z * BRDF_GGX( lv, geometryViewDir, geometryNormal, material ); }     // at night lamps shine back from wet streets
+    #endif
+    }
   }
 #endif`;
 // every material gets the shared numbers, whatever else it does to its shader
@@ -124,20 +130,33 @@ export async function seeSky(phys, half, V, light, soft = [], breathe = () => {}
 /** Hand the result to the materials. */
 export function useSky(r) {
   air.gVol.value?.dispose(); air.gVol.value = null; air.gVolK.value.x = 0; if (!r) return; const t = new THREE.Data3DTexture(r.data, r.nx, r.ny, r.nz); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.unpackAlignment = 4; t.needsUpdate = true;
-  air.gVol.value = t; air.gVolA.value.set(...r.min); air.gVolB.value.set(1 / r.size[0], 1 / r.size[1], 1 / r.size[2]); air.gVolK.value.set(1, r.cell * 0.7, 0, 0);
+  air.gVol.value = t; air.gVolA.value.set(...r.min); air.gVolB.value.set(1 / r.size[0], 1 / r.size[1], 1 / r.size[2]); air.gVolK.value.set(1, r.cell * 0.7, air.gVolK.value.z, 0);
 }
-/** The light of lamps that always burn, worked out once for every small cube of the map: how bright it is there, and where it comes from. lamps: [{x, y, z, power, range}], all of one colour. */
-export function useLamps(r, lamps, color) {
-  air.gLamp.value?.dispose(); air.gLamp.value = null; air.gLampC.value.set(0, 0, 0); if (!r || !lamps.length) return; const { nx, ny, nz, cell: c, min: A, occ } = r, n = nx * ny * nz, sz = nx * ny, F = [0, 1, 2, 3].map(() => new Float32Array(n)); let M = 0;
-  for (const l of lamps) { const R = l.range, p = l.power, g = [l.x - A[0], l.y - A[1], l.z - A[2]].map(v => v / c), q = R / c, lo = g.map(v => Math.max(0, Math.floor(v - q))), hi = g.map((v, i) => Math.min([nx, ny, nz][i] - 1, Math.floor(v + q))); M = Math.max(M, p / 5);
-    for (let k = lo[2]; k <= hi[2]; k++) for (let j = lo[1]; j <= hi[1]; j++) for (let i = lo[0]; i <= hi[0]; i++) { const o = i + j * nx + k * sz; if (occ[o] >= 250) continue; const dx = g[0] - i - 0.5, dy = g[1] - j - 0.5, dz = g[2] - k - 0.5, e = Math.hypot(dx, dy, dz), d = e * c; if (d > R) continue;
-      let T = 1; const m = Math.ceil(e / 0.8); for (let s = 1; s < m; s++) { const t = s / m; if (e * (1 - t) < 1.3) break; const b = Math.floor(i + 0.5 + dx * t) + Math.floor(j + 0.5 + dy * t) * nx + Math.floor(k + 0.5 + dz * t) * sz; if (b === o) continue; const f = occ[b]; if (f) { T *= f >= 250 ? 0 : 1 - f / 255; if (T < 0.03) { T = 0; break; } } }
-      if (!T) continue; const w = T * p * (1 - (d / R) ** 4) ** 2 / (d * d + 0.6), u = 1 / Math.max(e, 0.001); F[0][o] += w * dx * u; F[1][o] += w * dz * u; F[2][o] += w; F[3][o] += w * dy * u; } }
-  const out = new Uint8Array(n * 4), S = [0, 0, 0, 0], put = o => { const w = S[2], b = Math.sqrt(Math.min(1, w / M)), u = w > 0 ? 1 / w : 0; out[o * 4] = 127.5 + 127.5 * S[0] * u; out[o * 4 + 1] = 127.5 + 127.5 * S[1] * u; out[o * 4 + 2] = b * 255; out[o * 4 + 3] = 127.5 + 127.5 * S[3] * u; };
-  for (let k = 0, o = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++, o++) { if (occ[o] < 250) { for (let e = 0; e < 4; e++) S[e] = F[e][o]; put(o); continue; }
+/** The light of lamps that always burn, worked out once for every small cube of the map: how bright it is there, and where it comes from. lamps: [{x, y, z, power, range}], all of one colour. keep: lamps can go out later. */
+export function useLamps(r, lamps, color, keep = false) {
+  air.gLamp.value?.dispose(); air.gLamp.value = null; air.gLampC.value.set(0, 0, 0); grid = null; if (!r || !lamps.length) return; const { nx, ny, nz, cell: c, min: A, occ } = r, n = nx * ny * nz;
+  const G = { nx, ny, nz, c, A, occ, F: [0, 1, 2, 3].map(() => new Float32Array(n)), M: lamps.reduce((m, l) => Math.max(m, l.power / 5), 0), out: new Uint8Array(n * 4) }; for (const l of lamps) spread(G, l, 1); settle(G, [0, 0, 0], [nx - 1, ny - 1, nz - 1]); if (!keep) G.F = null;
+  const t = G.t = new THREE.Data3DTexture(G.out, nx, ny, nz); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.unpackAlignment = 4; t.needsUpdate = true; air.gLamp.value = t; const C = new THREE.Color(color); air.gLampC.value.set(C.r, C.g, C.b).multiplyScalar(G.M); grid = G;
+}
+let grid = null;
+/** Add the light of one lamp to every cube it reaches, or take it away again. Gives back the corners of that part of the map. */
+function spread(G, l, sign) {
+  const { nx, ny, nz, c, A, occ, F } = G, sz = nx * ny, R = l.range, p = l.power * sign, g = [l.x - A[0], l.y - A[1], l.z - A[2]].map(v => v / c), q = R / c, lo = g.map(v => Math.max(0, Math.floor(v - q))), hi = g.map((v, i) => Math.min([nx, ny, nz][i] - 1, Math.floor(v + q)));
+  for (let k = lo[2]; k <= hi[2]; k++) for (let j = lo[1]; j <= hi[1]; j++) for (let i = lo[0]; i <= hi[0]; i++) { const o = i + j * nx + k * sz; if (occ[o] >= 250) continue; const dx = g[0] - i - 0.5, dy = g[1] - j - 0.5, dz = g[2] - k - 0.5, e = Math.hypot(dx, dy, dz), d = e * c; if (d > R) continue;
+    let T = 1; const m = Math.ceil(e / 0.8); for (let s = 1; s < m; s++) { const t = s / m; if (e * (1 - t) < 1.3) break; const b = Math.floor(i + 0.5 + dx * t) + Math.floor(j + 0.5 + dy * t) * nx + Math.floor(k + 0.5 + dz * t) * sz; if (b === o) continue; const f = occ[b]; if (f) { T *= f >= 250 ? 0 : 1 - f / 255; if (T < 0.03) { T = 0; break; } } }
+    if (!T) continue; const w = T * p * (1 - (d / R) ** 4) ** 2 / (d * d + 0.6), u = 1 / Math.max(e, 0.001); F[0][o] += w * dx * u; F[1][o] += w * dz * u; F[2][o] += w; F[3][o] += w * dy * u; }
+  return [lo, hi];
+}
+/** Write the sums into the picture the graphics card reads, for one part of the map. Solid cubes take the light of the empty ones next to them. */
+function settle(G, lo, hi) {
+  const { nx, ny, nz, occ, F, M, out } = G, sz = nx * ny, S = [0, 0, 0, 0], put = o => { const w = Math.max(0, S[2]), b = Math.sqrt(Math.min(1, w / M)), u = w > 1e-5 ? 1 / w : 0; out[o * 4] = 127.5 + 127.5 * clamp(S[0] * u, -1, 1); out[o * 4 + 1] = 127.5 + 127.5 * clamp(S[1] * u, -1, 1); out[o * 4 + 2] = b * 255; out[o * 4 + 3] = 127.5 + 127.5 * clamp(S[3] * u, -1, 1); };
+  for (let k = lo[2]; k <= hi[2]; k++) for (let j = lo[1]; j <= hi[1]; j++) for (let i = lo[0]; i <= hi[0]; i++) { const o = i + j * nx + k * sz; if (occ[o] < 250) { for (let e = 0; e < 4; e++) S[e] = F[e][o]; put(o); continue; }
     let w = 0; S.fill(0); for (let z = -1; z <= 1; z++) for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { const I = i + x, J = j + y, K = k + z; if (I < 0 || J < 0 || K < 0 || I >= nx || J >= ny || K >= nz) continue; const b = I + J * nx + K * sz; if (occ[b] >= 250) continue; const v = 1 / (Math.abs(x) + Math.abs(y) + Math.abs(z)); w += v; for (let e = 0; e < 4; e++) S[e] += F[e][b] * v; } if (w) for (let e = 0; e < 4; e++) S[e] /= w; put(o); }
-  const t = new THREE.Data3DTexture(out, nx, ny, nz); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.unpackAlignment = 4; t.needsUpdate = true; air.gLamp.value = t; const C = new THREE.Color(color); air.gLampC.value.set(C.r, C.g, C.b).multiplyScalar(M);
 }
+/** One lamp goes out (or comes back). */
+export function lampOut(l, back = false) { const G = grid; if (!G?.F) return false; const [lo, hi] = spread(G, l, back ? 1 : -1), N = [G.nx, G.ny, G.nz]; settle(G, lo.map(v => Math.max(0, v - 1)), hi.map((v, i) => Math.min(N[i] - 1, v + 1))); G.t.needsUpdate = true; return true; }
+/** How much lamp light there is at a place (0 if there are no lamps that always burn). */
+export function lampAt(x, y, z) { if (!grid) return 0; const { out, nx, ny, nz, c, A, M } = grid, i = Math.floor((x - A[0]) / c), j = Math.floor((y - A[1]) / c), k = Math.floor((z - A[2]) / c); if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) return 0; const b = out[(i + j * nx + k * nx * ny) * 4 + 2] / 255; return b * b * M; }
 /** How open to the sky a place is, 0 to 1 (for sounds, rain and the like). */
 export function openAt(r, x, y, z) { if (!r) return 1; const c = r.cell, i = clamp(Math.floor((x - r.min[0]) / c), 0, r.nx - 1), j = clamp(Math.floor((y - r.min[1]) / c), 0, r.ny - 1), k = clamp(Math.floor((z - r.min[2]) / c), 0, r.nz - 1); return r.data[(i + j * r.nx + k * r.nx * r.ny) * 4 + 2] / 255; }
 void game;

@@ -119,7 +119,7 @@ export class Ford {
     if (this.dead) return; this.dead = true; this.health = 0; this.deadT = 0; this.rig.setFace(FACE.dead); this.state = 'dead'; if (this.mark) this.mark.visible = false; this.drain = 0; if (this.armed) this.dropGun(o.dir); if (this.rag?.reflex) this.rag.reflex.die(o.vital?.organ === 'brain' ? 0.05 : o.kind === 'bleed' ? 1.6 : 0.9); if (!this.rag) this.knock({ ...o, force: (o.force || 0) * 2.2 });
     game.fx.gore.death(this, o); if (this.isBob) bob.died(this, o); game.audio?.fall(this.pos); if (!this.isBob && !o.vital?.organ?.startsWith('brain') && o.part !== 'head') game.audio?.pain(this.pos, true); this.mgr.onDeath(this, o);
   }
-  dropGun(dir) { if (!this.rig.gunRoot.visible) return; this.rig.gunRoot.visible = false; const g = this.rig.gunRoot; g.updateWorldMatrix(true, false); g.matrixWorld.decompose(_a, _q, _b); game.props?.spawnGun(_a, _q, _c.copy(this.vel).add(_b.set(rand(-1, 1), rand(1.5, 2.6), rand(-1, 1))).addScaledVector(dir || DOWN, 0.8), this.gunId); }
+  dropGun(dir) { if (!this.rig.gunRoot.visible) return; this.rig.gunRoot.visible = false; const g = this.rig.gunRoot; g.updateWorldMatrix(true, false); g.matrixWorld.decompose(_a, _q, _b); game.night?.fell(this, game.props?.spawnGun(_a, _q, _c.copy(this.vel).add(_b.set(rand(-1, 1), rand(1.5, 2.6), rand(-1, 1))).addScaledVector(dir || DOWN, 0.8), this.gunId)); }
   /** Fall over. */
   knock({ dir, point, part = 'chest', force = 0, bone } = {}) {
     if (this.rag || this.gone) return; this.settle();
@@ -144,7 +144,7 @@ export class Ford {
   hates(o) { if (!o || o.dead || o === this) return false; if (o.kind === 'player') return this.team === 'hostile' && !game.opts.ignorePlayer && !game.trial?.on; return false; }
   lookPoint(p) { this.lookAt = (this.lookAt || v3()).copy(p); this.lookT = game.time; }
   canSee(o, wide) {
-    const e = this.head, ex = e.x, ey = e.y, ez = e.z, t = o.kind === 'player' ? o.center : o.chest, dx = t.x - ex, dy = t.y - ey, dz = t.z - ez, d = Math.hypot(dx, dy, dz); if (d > 62) return 0; if (!wide) { const f = (dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw)) / (Math.hypot(dx, dz) || 1); if (f < 0.1 && d > 3) return 0; }
+    const e = this.head, ex = e.x, ey = e.y, ez = e.z, t = o.kind === 'player' ? o.center : o.chest, dx = t.x - ex, dy = t.y - ey, dz = t.z - ez, d = Math.hypot(dx, dy, dz); if (d > 62 || (o.kind === 'player' && game.night?.on && d > game.night.reach(this, d))) return 0; if (!wide) { const f = (dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw)) / (Math.hypot(dx, dz) || 1); if (f < 0.1 && d > 3) return 0; }
     if (o.kind === 'player') {      // someone peeking shows only a head: see it, and shoot at that
       const body = this.phys.clear(_a.set(ex, ey, ez), _b.copy(t), GROUP.sight); this.atHead = !body && Math.abs(o.lean) > 0.3; if (body) return d; if (this.atHead) return this.phys.clear(_a.set(ex, ey, ez), o.eyePos(_b), GROUP.sight) ? d : 0;
     }
@@ -170,7 +170,7 @@ export class Ford {
     // who can he see?
     let best = null, bd = 1e9; const wide = this.state === 'fight' || this.state === 'hunt' || game.time - (this.lastHurt || -9) < 4;
     for (const o of [pl]) { if (!this.hates(o) || o.gone || (o.kind === 'player' && o.noclip) || !this.inZone(o.pos, this.target === o ? 14 : 5)) continue; const rd = this.pos.distanceTo(o.pos) * (o === this.target ? 0.7 : 1); if (rd > 60 || rd >= bd) continue; if (this.canSee(o, wide)) { best = o; bd = rd; } }
-    if (best) { if (this.target !== best) { this.target = best; this.aware = Math.min(this.aware, 0.25); } this.seenT = game.time; this.last.copy(best.pos); this.aware = Math.min(1.6, this.aware + dt * lerp(3.4, 1.5, clamp(bd / 40, 0, 1)) * (this.raid ? 0.42 : 1)); if (this.state !== 'fight') { this.state = 'fight'; this.stateT = 0; this.path = null; this.mgr.shout(this, best); } }
+    if (best) { if (this.target !== best) { this.target = best; this.aware = Math.min(this.aware, 0.25); } this.seenT = game.time; this.last.copy(best.pos); this.aware = Math.min(1.6, this.aware + dt * lerp(3.4, 1.5, clamp(bd / 40, 0, 1)) * (this.raid ? 0.42 : 1) * (game.night?.sure ?? 1)); if (this.state !== 'fight') { this.state = 'fight'; this.stateT = 0; this.path = null; this.mgr.shout(this, best); } }
     else if (this.target && (this.target.dead || this.target.gone || !this.hates(this.target))) { this.target = null; this.state = 'idle'; this.stateT = rand(0.4, 1.2); this.aware = 0; }
     this.sees = !!best; const T = this.target, since = game.time - this.seenT, tac = this.tac ||= new Tactics(this); if (T && this.armed && game.time > (this.bolted || 0) && tac.think(dt, T)) return;
     if (this.dash && !(game.time < (this.bolted || 0) && this.path) && (this.state !== 'fight' || !this.path || !T || this.stateT <= 0 || this.pos.distanceTo(T.pos) < 17 || game.time - (this.lastHurt || -9) < 0.3)) { this.dash = false; this.path = null; this.stateT = Math.min(this.stateT, 0); }

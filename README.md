@@ -8,6 +8,7 @@ Not for small children: there is shooting, blood and swearing in it.
 - **Story**: seven chapters through six maps, with scenes and two endings. All the words and goals are in `js/storyline.js`.
 - **Raw mode**: the picture and the feel of a real body camera. A switch on the start page turns it on and off; its numbers are in `js/raw.js`.
 - **Raids** (U): a house with gunmen and hostages in it, different every time (`js/raid.js`).
+- **Night**: a switch on the start page builds any map after dark. Moon and stars, street lamps and lit windows, gunmen with lights on their guns, flares over the trenches. The dark hides you, and every lamp can be shot out (`js/night.js`).
 - **VR**: the story, the raids and everything else work in a headset, with your own hands. Scenes play on a cinema screen (`js/vrfilm.js`), so nothing moves your view for you. Only raw mode stays outside.
 - Waves of angry Bobs (P), timed parkour runs (O), or do what you like: build, spawn things, fly a drone, drive the physics gun.
 

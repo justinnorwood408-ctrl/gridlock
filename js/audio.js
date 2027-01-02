@@ -13,10 +13,21 @@ const nz = () => Math.random() * 2 - 1;
 const DOWN = { x: 0, y: -1, z: 0 }, AIR = { grid: 'airGrid', town: 'airTown', city: 'airCity', forest: 'airForest', soviet: 'airForest', trench: 'airForest' };
 /** What a loose thing is made of, by ear. */
 const STUFF = { crate: 'wood', box: 'wood', plank: 'plank', beam: 'plank', domino: 'plank', barrel: 'drum', boom: 'drum', pad: 'drum', gong: 'gong', wedge: 'block', barrier: 'block' };
+/** The air at night, running in a circle: a little wind, and on summer maps crickets, some close, most far off. */
+const nightAir = (sr, secs, crickets) => {
+  const N = Math.round(sr * secs), F = Math.round(sr * 1.4), out = new Float32Array(N), a = lowpass(sr, 330), b = lowpass(sr, 1100), bed = new Float32Array(N + F); for (let i = 0; i < N + F; i++) { const n = nz(); bed[i] = a(n) * 1.25 + b(n) * 0.11; }
+  for (let i = 0; i < N; i++) { const t = i / N * TAU, w = 0.62 + 0.2 * Math.sin(t * 2 + 1) + 0.18 * Math.sin(t * 5 + 2.3), k = i / F; out[i] = (k < 1 ? bed[i] * Math.sqrt(k) + bed[N + i] * Math.sqrt(1 - k) : bed[i]) * w * 0.5; }
+  for (let q = 0; q < crickets; q++) { const near = q < 2, f = rand(3900, 5300), g = near ? rand(0.05, 0.075) : rand(0.008, 0.026), n = Math.round(secs * (near ? rand(1.5, 2.2) : rand(1.7, 3.2))), P = secs / n, off = Math.random(), pulses = 3 + (q % 3), len = Math.round(sr * 0.019), rest = rand(0.029, 0.037), quiet = near ? [Math.random() * n | 0, n * 0.3 | 0] : [0, 0];
+    for (let c = 0; c < n; c++) { if (near && (c - quiet[0] + n) % n < quiet[1]) continue; for (let p = 0; p < pulses; p++) { const s0 = Math.round(((c + off) * P + p * rest) * sr), v = g * (0.7 + 0.3 * p / pulses) * rand(0.85, 1); for (let s = 0; s < len; s++) { const e = Math.sin(Math.PI * s / len); out[(s0 + s) % N] += v * e * e * Math.sin(TAU * f * (s / sr) * (1 + 0.004 * p)); } } } }
+  return (t, i) => out[i % N];
+};
 const hit = (t, at, d) => (t < at ? 0 : Math.exp(-(t - at) / d));     // a decay that starts at `at`
 
 /** name -> [variants, seconds, (sampleRate) => (t, i) => sample] */
 export const RECIPES = {
+  airNight: [1, 11, sr => nightAir(sr, 11, 9)], airDark: [1, 9, sr => nightAir(sr, 9, 0)],
+  // a tawny owl somewhere in the dark: one long call, a pause, and the trembling one
+  owl: [2, 3.5, sr => { const b = bandpass(sr, 420, 5), k = rand(0.94, 1.06), N = [[0, 0.75, 392, 372, 1], [1.75, 0.13, 380, 385, 0.55], [2.02, 1.25, 372, 388, 1]]; let ph = 0; return t => { let e = 0, f = 380; for (const [at, d, f0, f1, g] of N) if (t > at && t < at + d) { const u = (t - at) / d; e = g * Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.02)), 0.55); f = lerp(f0, f1, u); if (at > 2) e *= 0.72 + 0.28 * Math.sin(TAU * 13 * (t - at)) * clamp((0.75 - u) * 4, 0, 1); } ph += TAU * f * k / sr; return (Math.sin(ph) * 0.85 + Math.sin(ph * 2) * 0.1 + b(nz()) * 0.5) * e * 0.5; }; }],
   shot: [4, 0.5, sr => { const h = highpass(sr, 1900), b1 = lowpass(sr, 1500), b2 = lowpass(sr, 1500), p = lowpass(sr, 210), tl = lowpass(sr, 720), m = [2350, 3720, 5180].map(f => f * rand(0.96, 1.04)), k = rand(0.92, 1.08); let ph = 0; return t => { const n = nz(); ph += TAU * (50 + 145 * Math.exp(-t / 0.017)) * k / sr; const mech = m.reduce((s, f, j) => s + Math.sin(TAU * f * t) * hit(t, 0.011 + j * 0.004, 0.009), 0) * 0.09; return Math.tanh((h(n) * Math.exp(-t / 0.0038) * 1.5 + b2(b1(n)) * Math.exp(-t / 0.042) * 3 + Math.sin(ph) * Math.exp(-t / 0.07) * 1.15 + p(n) * Math.exp(-t / 0.085) * 4.2 + tl(n) * Math.exp(-t / 0.17) * 0.5 + mech) * 1.25) * 0.86; }; }],
   heavy: [3, 0.9, sr => { const h = highpass(sr, 1500), b1 = lowpass(sr, 1900), b2 = lowpass(sr, 1300), p = lowpass(sr, 160), tl = lowpass(sr, 520); let ph = 0; return t => { const n = nz(); ph += TAU * (38 + 120 * Math.exp(-t / 0.026)) / sr; return Math.tanh((h(n) * Math.exp(-t / 0.005) * 1.8 + b2(b1(n)) * Math.exp(-t / 0.07) * 3.6 + Math.sin(ph) * Math.exp(-t / 0.12) * 1.6 + p(n) * Math.exp(-t / 0.18) * 5 + tl(n) * Math.exp(-t / 0.32) * 0.8) * 1.4) * 0.9; }; }],
   shotFar: [3, 0.6, sr => { const a = lowpass(sr, 1300), b = lowpass(sr, 900), p = lowpass(sr, 180); let ph = 0; return t => { const n = nz(); ph += TAU * (46 + 90 * Math.exp(-t / 0.02)) / sr; return Math.tanh(b(a(n)) * Math.exp(-t / 0.055) * 4.2 + Math.sin(ph) * Math.exp(-t / 0.08) * 0.8 + p(n) * Math.exp(-t / 0.15) * 3) * 0.8; }; }],
@@ -97,12 +108,12 @@ export class GameAudio {
   }
   /** Build the sounds a few at a time so the first frame after the click does not stall. */
   _make() {
-    const names = Object.keys(RECIPES), sr = this.ctx.sampleRate; let k = 0, v = 0;
+    const names = Object.keys(RECIPES).filter(n => !n.startsWith('air')), sr = this.ctx.sampleRate; let k = 0, v = 0;
     const work = () => {
       const t0 = performance.now();
       while (k < names.length && performance.now() - t0 < 6) {
         const [n, dur, mk] = RECIPES[names[k]], len = Math.ceil(dur * sr), b = this.ctx.createBuffer(1, len, sr), d = b.getChannelData(0), f = mk(sr), fade = 0.012 * sr;
-        for (let i = 0; i < len; i++) d[i] = f(i / sr, i) * Math.min(1, (len - i) / fade);
+        for (let i = 0; i < len; i++) d[i] = f(i / sr, i) * (names[k].startsWith('air') ? 1 : Math.min(1, (len - i) / fade));
         (this.bank[names[k]] ||= []).push(b); if (++v >= n) { v = 0; k++; }
       }
       if (k < names.length) setTimeout(work, 0);
@@ -115,14 +126,16 @@ export class GameAudio {
   setIndoor(k) { if (!this.ctx) return; const t = this.ctx.currentTime; this._air(k, t); this.outG.gain.setTargetAtTime(0.5 * (1 - k * 0.8), t, 0.15); this.roomG.gain.setTargetAtTime(0.75 * k, t, 0.15); }
   /** Wind and birds for the map you are on, quieter and duller under a roof. Now and then something far away. Runs four times a second. */
   _air(k, t) {
-    const c = this.ctx, name = AIR[map.id], b = this.bank[name]?.[0], p = game.player; if (this.airOn !== name && b) {
+    const c = this.ctx, dark = !!map.night && map.id !== 'grid', name = dark ? (/city|town|forest/.test(map.id) ? 'airNight' : 'airDark') : AIR[map.id]; if (dark) this._night(name); const b = this.bank[name]?.[0], p = game.player; if (this.airOn !== name && b) {
       if (this.airS) { const o = this.airS; o.g.gain.setTargetAtTime(0, t, 0.4); o.s.stop(t + 2.5); } const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.frequency.value = 9000; g.gain.value = 0; s.buffer = b; s.loop = true; s.connect(f); f.connect(g); g.connect(this.master); s.start(t, Math.random() * b.duration); this.airS = { s, f, g }; this.airOn = name;
     }
     if (this.airS) { this.airS.g.gain.setTargetAtTime(k ? 0.1 : 0.26, t, 0.5); this.airS.f.frequency.setTargetAtTime(k ? 700 : 9000, t, 0.4); }
-    if ((this.next -= 0.25) <= 0 && p) { this.next = rand(7, 22); const a = rand(6.28), d = rand(16, 34), pos = { x: p.pos.x + Math.cos(a) * d, y: p.pos.y + 6, z: p.pos.z + Math.sin(a) * d }, q = Math.random(); if (map.id !== 'grid') this.play(map.id === 'forest' && q < 0.3 ? 'creak' : map.id === 'city' && q < 0.12 ? 'siren' : 'bird', { gain: 0.7, pos, ref: 9, wet: 0.3 }); }
+    if ((this.next -= 0.25) <= 0 && p) { this.next = rand(7, 22); const a = rand(6.28), d = rand(16, 34), pos = { x: p.pos.x + Math.cos(a) * d, y: p.pos.y + 6, z: p.pos.z + Math.sin(a) * d }, q = Math.random(); if (dark) { const far = { x: p.pos.x + Math.cos(a) * 130, y: p.pos.y + 4, z: p.pos.z + Math.sin(a) * 130 }; if (map.id === 'trench') { if (q < 0.7) this.play('boom', { gain: 1.1, rate: rand(0.5, 0.75), pos: far, ref: 40, wet: 0.5 }); } else if (map.id === 'city' && q < 0.2) this.play('siren', { gain: 0.5, pos, ref: 9, wet: 0.4 }); else if (/city|town|forest/.test(map.id) && q < (map.id === 'forest' ? 0.75 : 0.5)) this.play('owl', { gain: 0.8, pos, ref: 11, wet: 0.5 }); } else if (map.id !== 'grid') this.play(map.id === 'forest' && q < 0.3 ? 'creak' : map.id === 'city' && q < 0.12 ? 'siren' : 'bird', { gain: 0.7, pos, ref: 9, wet: 0.3 }); }
     // your own heart when you are nearly gone
     if (p && !p.dead && p.health < 35 && !(game.stress?.on && game.stress.level > 0.45) && (this.beat -= 0.25) <= 0) { this.beat = p.health < 15 ? 0.75 : 1; this.play('heart', { gain: 0.35 + 0.5 * (1 - p.health / 35), wet: 0 }); }
   }
+  /** The air of the night is only made when there is a night. */
+  _night(name) { if (!this.ctx || this.bank[name]) return; const [, dur, mk] = RECIPES[name], sr = this.ctx.sampleRate, len = Math.ceil(dur * sr), b = this.ctx.createBuffer(1, len, sr), d = b.getChannelData(0), f = mk(sr); for (let i = 0; i < len; i++) d[i] = f(i / sr, i); this.bank[name] = [b]; }
   /** What is under somebody's feet, as the name of a footstep. */
   floor(p) { const h = game.phys.ray({ x: p.x, y: p.y + 0.35, z: p.z }, DOWN, 0.9, GROUP.sight); return stepSound(h ? h.point : p, h?.normal, h?.owner); }
   play(name, { gain = 1, rate = 1, pos = null, ref = 7, wet = 0.15, gap = 0, delay = 0, pure = false } = {}) {
