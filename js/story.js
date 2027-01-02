@@ -40,10 +40,10 @@ export class Story {
     this.stop(); const C = CHAPTERS[i]; this.on = true; this.i = i; this.g = -1; this.queue = []; this.wait = 0; this.ready = false; const s = this.save; s.at = i; s.begun = true; saveSettings(); document.body.classList.add('story'); const p = game.player, at = floor(...C.at), yaw = C.face * DEG;
     p.teleport(at.setY(at.y + 0.02), yaw + Math.PI); p.pitch = 0; p.health = p.maxHealth; this.back = { p: at.clone(), yaw: p.yaw }; game.world.update(0, p.pos);
     const go = skipped => { if (!this.on) return; p.teleport(this.back.p, this.back.yaw); p.pitch = 0; game.lens.fresh = true; game.lens.jolt?.(1.8); if (film && !skipped) game.audio?.play('select', { gain: 0.4 }); game.ui.banner(`Chapter ${i + 1}`, C.name); this._goal(0, 2.4); };
-    if (film && C.opening && !game.xr?.on) game.cine.start(C.opening, C.at, yaw, go); else go(true);
+    if (film && C.opening) game.cine.start(C.opening, C.at, yaw, go); else go(true);
   }
   /** Leave the story, wherever it is. */
-  stop() { if (!this.on) return; this.on = false; game.cine?.stop(); this.queue = []; document.body.classList.remove('story'); $('goal').hidden = true; for (const m of document.querySelectorAll('.goalat')) m.hidden = true; $('subs').replaceChildren(); this.last = {}; this._sweep(); for (const x of this.things) x.dispose(); for (const x of this.people) x.free(); this.things = []; this.people = []; this.door = this.helper = null; }
+  stop() { if (!this.on) return; this.on = false; game.goal = null; game.ui?.say?.(); game.cine?.stop(); this.queue = []; document.body.classList.remove('story'); $('goal').hidden = true; for (const m of document.querySelectorAll('.goalat')) m.hidden = true; $('subs').replaceChildren(); this.last = {}; this._sweep(); for (const x of this.things) x.dispose(); for (const x of this.people) x.free(); this.things = []; this.people = []; this.door = this.helper = null; }
   /** Everybody the goal brought is gone. */
   _sweep() { for (const n of this.mine) if (!n.gone && !n.disposed) n.remove?.(); this.mine = []; }
   /** Lines one after the other, then what comes next. */
@@ -93,6 +93,7 @@ export class Story {
     if (!this.on) return; tickProps(dt); for (const x of this.things) x.frame(dt); for (const x of this.people) x.frame(dt); this.people = this.people.filter(x => { if (!x.bye || x === this.helper) return true; const d = x.n ? x.n.pos.distanceTo(game.player.pos) : 99; if (d < 16) return true; x.free(); return false; });
     if (this.white) { for (let i = 0; i < 2; i++) this._arrow(i, null); this.white += dt; $('dark').style.background = '#fff'; $('dark').style.opacity = smoothstep(this.white, 0, 1.1); if (this.white > 1.5) { this.white = 0; this._over(); } return; }
     const G = this.goal, show = this.ready && !game.cine.on && !game.player.dead; if (show) { const t = G.text + (G.kill ? (this.left > 1 ? `: ${this.left} left` : ': one left') : G.hold ? `: ${clock(Math.max(0, Math.ceil(this.count)))}` : ''); if (t !== this.last.t) { this.last.t = t; $('goalt').textContent = t; $('goal').hidden = false; } } else if (!$('goal').hidden && !this.ready) $('goal').hidden = true;
+    game.goal = show ? { label: 'Goal', text: this.last.t, keep: !!G.hold, marks: this.marks } : null;
     for (let i = 0; i < 2; i++) this._arrow(i, show && this.marks?.[i]);
   }
   _arrow(i, M) {

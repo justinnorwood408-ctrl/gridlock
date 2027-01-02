@@ -19,6 +19,8 @@ const len = P => { let l = 0; for (let i = 1; i < P.length; i++) l += Math.hypot
 export class Raid {
   constructor() { this.on = null; this.turn = {}; this.people = []; this.noteT = 0; }
   get here() { return RAIDS[map.id] || null; }
+  /** Have you finished a house on this map? */
+  get done() { const B = settings.raids || {}; return !!this.here?.some((R, i) => B[map.id + i]); }
   /** What the phone says about it. */
   note() { const L = this.here, B = settings.raids || {}; if (!L) return 'There is no house to raid on this map.'; const done = L.map((R, i) => (B[map.id + i] ? `${R.name}: ${time(B[map.id + i])}` : null)).filter(Boolean); return done.length ? done.join('. ') + '.' : 'A house, gunmen, a hostage or two, and one life.'; }
   /** Every place inside the house where somebody can stand and that can be walked to. */
@@ -46,8 +48,8 @@ export class Raid {
     game.ui.banner(R.name, `${many(G.length, 'gunman', 'gunmen')}, ${many(H.length, 'hostage', 'hostages')}`); this.soon = [2.9, 'Go in when you are ready', 7]; return true;
   }
   /** Forget it. The people it brought go too. */
-  stop() { this.soon = null; if (!this.on) return; this.on = null; for (const n of this.people) if (!n.gone && !n.disposed) n.remove?.(); this.people = []; document.body.classList.remove('raid'); $('goal').hidden = true; $('goal').style.opacity = ''; }
-  say(text, secs = 4.5) { this.soon = null; this.text = text; this.noteT = secs; $('goal').firstElementChild.textContent = 'Raid'; $('goalt').textContent = text; $('goal').hidden = false; $('goal').style.opacity = 1; }
+  stop() { this.soon = null; if (!this.on) return; this.on = null; for (const n of this.people) if (!n.gone && !n.disposed) n.remove?.(); this.people = []; document.body.classList.remove('raid'); $('goal').hidden = true; $('goal').style.opacity = ''; game.goal = null; }
+  say(text, secs = 4.5) { this.soon = null; this.text = text; this.noteT = secs; $('goal').firstElementChild.textContent = 'Raid'; $('goalt').textContent = text; $('goal').hidden = false; $('goal').style.opacity = 1; game.goal = { label: 'Raid', text }; }
   /** Somebody died. */
   dead(n, o) {
     const S = this.on; if (!S || !n.raid || S.state === 'over') return; if (n.hostage) return this._over(false, o?.by === game.player ? 'You hit a hostage' : 'A hostage died'); S.n--; this._count();
@@ -56,7 +58,7 @@ export class Raid {
   fell() { if (this.on && this.on.state !== 'over') this._over(false, 'You are down'); }
   _over(won, why) {
     const S = this.on; S.state = 'over'; S.won = won; S.endT = 0; if (!won) { if (!game.player.dead) game.ui.banner('Raid failed', why); this.say(why, 6); game.audio?.play('low', { gain: 0.5, rate: 0.8 }); this.next = S.k; return; }
-    const id = map.id + S.k, B = settings.raids ||= {}, was = B[id], best = !was || S.t < was; if (best) { B[id] = Math.round(S.t * 10) / 10; saveSettings(); } const pay = 700 + S.R.n * 150 + S.h * 200; game.shop.earn(pay); game.ui.banner('House is clear', `${time(S.t)}${was ? (best ? `. Your best so far, it was ${time(was)}` : `. Your best is ${time(was)}`) : ''}`); this.say(`Everybody is safe. +$${pay.toLocaleString('en')}`, 7); game.audio?.play('chime', { gain: 0.5 }); this.next = S.k + 1; if (document.body.classList.contains('touch')) game.ui.toast('More, Raid: next house. More, Respawn: open map'); else game.ui.hint('<kbd>U</kbd> next house <kbd>K</kbd> back to the open map', 14);
+    const id = map.id + S.k, B = settings.raids ||= {}, was = B[id], best = !was || S.t < was; if (best) { B[id] = Math.round(S.t * 10) / 10; saveSettings(); } const pay = 700 + S.R.n * 150 + S.h * 200; game.shop.earn(pay); game.ui.banner('House is clear', `${time(S.t)}${was ? (best ? `. Your best so far, it was ${time(was)}` : `. Your best is ${time(was)}`) : ''}`); this.say(`Everybody is safe. +$${pay.toLocaleString('en')}`, 7); game.audio?.play('chime', { gain: 0.5 }); this.next = S.k + 1; if (game.xr?.on) game.ui.toast('Next house: open the menu, Raid'); else if (document.body.classList.contains('touch')) game.ui.toast('More, Raid: next house. More, Respawn: open map'); else game.ui.hint('<kbd>U</kbd> next house <kbd>K</kbd> back to the open map', 14);
   }
   /** Seven times a second for a hostage: on their knees until you get to them. */
   held(n, d, pl) {

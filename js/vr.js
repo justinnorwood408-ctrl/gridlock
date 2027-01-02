@@ -8,6 +8,7 @@ import { Hands, HAND_ON_GRIP } from './vrhands.js';
 import { Arms } from './vrguns.js';
 import { Grab, TAKE } from './vrgrab.js';
 import { Signs } from './vrui.js';
+import { Cinema } from './vrfilm.js';
 
 const Q = () => new THREE.Quaternion(), _a = v3(), _b = v3(), _c = v3(), _d = v3(), _q = Q(), UP = v3(0, 1, 0), EYE = 1.62, LOW = 1.02;
 /** What you can choose, and what it is until you do. */
@@ -18,7 +19,7 @@ export class VR {
   constructor(renderer, scene) {
     this.r = renderer; this.scene = scene; this.on = false; this.halt = false; this.yaw = this.roomYaw = this.headYaw = this.bodyYaw = 0; this.eye = v3(); this.headQ = Q(); this.hl = v3(); this.hlWas = null; this.lean = v3(); this.rush = 0; this.clock = 0; this.alpha = 1; this.age = 0; this.lift = 0; this.sink = 0; this.standH = null; this.tall = 1; this.seated = false; this.crouch = false; this.run = false; this.aim = null; this.aimed = false; this.hands = {};
     this.dolly = new THREE.Group(); this.dolly.name = 'vr'; this.head = new THREE.PerspectiveCamera(70, 1, 0.05, 700); this.dolly.add(this.head); scene.add(this.dolly); this.dolly.visible = false;
-    this.set = settings.vr = Object.assign({}, START, settings.vr); this.rig = new Hands(this); this.arms = new Arms(this); this.grab = new Grab(this); this.signs = new Signs(this);
+    this.set = settings.vr = Object.assign({}, START, settings.vr); this.rig = new Hands(this); this.arms = new Arms(this); this.grab = new Grab(this); this.signs = new Signs(this); this.film = new Cinema(this);
   }
   async supported() { try { return !!navigator.xr && await navigator.xr.isSessionSupported('immersive-vr'); } catch { return false; } }
 
@@ -35,7 +36,7 @@ export class VR {
   }
   stop() { this.session?.end().catch(() => {}); }
   _ended() {
-    this.grab.clear(); this.arms.clear(); this.signs.stop(); for (const s of Object.keys(this.hands)) this.rig.remove(s); this.on = false; this.halt = false; this.session = null; this.dolly.visible = false; this.r.xr.enabled = false; if (this.tpg) this.tpg.visible = false; const p = game.player, w = game.weapon;
+    if (this.film.on) this.film._shut(); this.grab.clear(); this.arms.clear(); this.signs.stop(); for (const s of Object.keys(this.hands)) this.rig.remove(s); this.on = false; this.halt = false; this.session = null; this.dolly.visible = false; this.r.xr.enabled = false; if (this.tpg) this.tpg.visible = false; const p = game.player, w = game.weapon;
     // every shot in there kicked a camera that was not in use: it has to be still when you come back to the screen
     for (const o of [p, p.punch, w.k]) for (const q of Object.values(o || {})) if (typeof q?.kick === 'function') q.x = q.v = 0; for (const k in w.rec) if (typeof w.rec[k] === 'number') w.rec[k] = 0; w.heat = 0; p.shakeAmt = 0; p.rig.reset();
     if (p.height < 1.6 && !p._fits(p.pos, 1.8)) p.crouching = true; else p.crouching = false; input.clear(); input.sprint = false; this.lean.set(0, 0, 0); this.sink = 0; this.onEnd?.();

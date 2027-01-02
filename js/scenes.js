@@ -40,7 +40,7 @@ export const SCENES = {
     ],
   },
   waking: {
-    cast: { me: { kind: 'me', at: [0, 0], gun: 'fennec', play: 'lie' }, him: { kind: 'bob', at: [6.6, 9.1], turn: 218, show: false, play: 'stare' } },
+    cast: { me: { kind: 'me', at: [0, 0], gun: 'fennec', play: 'lie' }, him: { kind: 'bob', at: [6.6, 9.1], turn: 218, show: false, play: 'stare', look: { hat: ['fur', '#a27a52'], scarf: '#b0382c' } } },
     score: [[0.6, 'low', -12, 0.5], [6.5, 'low', -16, 0.5], [13, 'low', -14, 0.45], [20, 'low', -12, 0.5], [27, 'low', -17, 0.5], [34, 'low', -12, 0.55], [41, 'low', -16, 0.5],
       [2.2, 'key', 0, 0.5], [3.4, 'key', 3, 0.36], [4.6, 'key', 7, 0.42], [7.2, 'key', 5, 0.4], [8.4, 'key', 3, 0.3], [11, 'key', -2, 0.4], [15.5, 'key', 0, 0.4], [16.7, 'key', 3, 0.3], [17.9, 'key', 10, 0.36], [21.5, 'key', 8, 0.36], [22.7, 'key', 7, 0.3], [26.5, 'key', 3, 0.36], [29, 'key', -1, 0.42], [31.4, 'key', 0, 0.36], [36, 'key', 12, 0.34], [37.2, 'key', 10, 0.26], [39.4, 'key', 7, 0.3], [43, 'key', 0, 0.4]],
     shots: [

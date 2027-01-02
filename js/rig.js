@@ -125,7 +125,7 @@ export class Rig {
     const breathe = Math.sin(this.air) * (1 - run * 0.4) * (1 + 1.3 * tense), still0 = (1 - amt) * (1 - aim * 0.6), wt = this.shift * still0;
 
     // --- pelvis
-    const bobW = -0.018 * G.bounce * Math.cos(2 * w2 * (ph - 0.06)), bobR = -0.042 * Math.cos(2 * w2 * (ph - 0.19)), kn = this.kneel, crDrop = 0.36 * crouch + 0.3 * cower + 0.405 * kn + (0.17 * duck + 0.05 * hunch + 0.012 * tense) * (1 - kn);
+    const bobW = -0.018 * G.bounce * Math.cos(2 * w2 * (ph - 0.06)), bobR = -0.042 * Math.cos(2 * w2 * (ph - 0.19)), kn = this.kneel, crDrop = 0.36 * crouch + 0.3 * cower + 0.425 * kn + (0.17 * duck + 0.05 * hunch + 0.012 * tense) * (1 - kn);
     // a bad leg: he sinks when it carries him, and gets off it quickly
     const sink = move * (LM.L * Math.max(0, Math.cos(w2 * (ph - 0.27))) + LM.R * Math.max(0, Math.cos(w2 * (ph - 0.77))));
     const drop = 0.022 + 0.018 * move + 0.035 * run + 0.03 * aim + crDrop + 0.055 * sink + 0.012 * Math.abs(wt) - lerp(bobW, bobR, run) * amt; this.drop = damp(this.drop, Math.max(0, -Math.min(this.gdy.L, this.gdy.R)), 12, dt);
